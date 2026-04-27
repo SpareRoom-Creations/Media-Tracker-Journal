@@ -3,13 +3,20 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Media Journal API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: entries
+    description: Media journal entries
+  - name: tmdb
+    description: TMDB integration endpoints
+  - name: ai
+    description: AI-powered features
+
 paths:
   /healthz:
     get:
@@ -24,6 +31,240 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /entries:
+    get:
+      operationId: listEntries
+      tags: [entries]
+      summary: List all media entries
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by title
+        - name: genre
+          in: query
+          schema:
+            type: string
+          description: Filter by genre
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [tv_show, movie, podcast]
+          description: Filter by media type
+        - name: rating
+          in: query
+          schema:
+            type: number
+          description: Filter by minimum rating
+      responses:
+        "200":
+          description: List of entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MediaEntry"
+    post:
+      operationId: createEntry
+      tags: [entries]
+      summary: Create a new media entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEntryBody"
+      responses:
+        "201":
+          description: Created entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaEntry"
+
+  /entries/stats:
+    get:
+      operationId: getEntryStats
+      tags: [entries]
+      summary: Get entry statistics
+      responses:
+        "200":
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntryStats"
+
+  /entries/{id}:
+    get:
+      operationId: getEntry
+      tags: [entries]
+      summary: Get a single entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Entry details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaEntry"
+        "404":
+          description: Not found
+    put:
+      operationId: updateEntry
+      tags: [entries]
+      summary: Update a media entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEntryBody"
+      responses:
+        "200":
+          description: Updated entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaEntry"
+    delete:
+      operationId: deleteEntry
+      tags: [entries]
+      summary: Delete a media entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /tmdb/search:
+    get:
+      operationId: tmdbSearch
+      tags: [tmdb]
+      summary: Search TMDB for a title
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [tv, movie]
+            default: movie
+      responses:
+        "200":
+          description: TMDB search results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TmdbSearchResult"
+
+  /tmdb/details:
+    get:
+      operationId: getTmdbDetails
+      tags: [tmdb]
+      summary: Get TMDB details for a title
+      parameters:
+        - name: tmdbId
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [tv, movie]
+      responses:
+        "200":
+          description: TMDB details with poster
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmdbDetails"
+
+  /tmdb/latest-season:
+    get:
+      operationId: getLatestSeason
+      tags: [tmdb]
+      summary: Get latest season info for a TV show
+      parameters:
+        - name: tmdbId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Latest season info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmdbSeasonInfo"
+
+  /ai/transcribe:
+    post:
+      operationId: transcribeAudio
+      tags: [ai]
+      summary: Transcribe audio recording to text via Whisper
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranscribeAudioBody"
+      responses:
+        "200":
+          description: Transcription result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptionResult"
+
+  /ai/mood-match:
+    post:
+      operationId: moodMatch
+      tags: [ai]
+      summary: Get AI-powered mood-based recommendations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoodMatchBody"
+      responses:
+        "200":
+          description: Mood-matched recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoodMatchResult"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +275,306 @@ components:
       required:
         - status
 
+    MediaEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [tv_show, movie, podcast]
+        title:
+          type: string
+        genre:
+          type: string
+        seasonNumber:
+          type: integer
+          nullable: true
+        episodeNumber:
+          type: integer
+          nullable: true
+        timestamp:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        thoughts:
+          type: string
+          nullable: true
+        tmdbId:
+          type: integer
+          nullable: true
+        posterUrl:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - title
+        - genre
+        - rating
+        - createdAt
+        - updatedAt
+
+    CreateEntryBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [tv_show, movie, podcast]
+        title:
+          type: string
+        genre:
+          type: string
+        seasonNumber:
+          type: integer
+          nullable: true
+        episodeNumber:
+          type: integer
+          nullable: true
+        timestamp:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        thoughts:
+          type: string
+          nullable: true
+        tmdbId:
+          type: integer
+          nullable: true
+        posterUrl:
+          type: string
+          nullable: true
+      required:
+        - type
+        - title
+        - genre
+        - rating
+
+    UpdateEntryBody:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [tv_show, movie, podcast]
+        title:
+          type: string
+        genre:
+          type: string
+        seasonNumber:
+          type: integer
+          nullable: true
+        episodeNumber:
+          type: integer
+          nullable: true
+        timestamp:
+          type: string
+          nullable: true
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        thoughts:
+          type: string
+          nullable: true
+        tmdbId:
+          type: integer
+          nullable: true
+        posterUrl:
+          type: string
+          nullable: true
+
+    EntryStats:
+      type: object
+      properties:
+        totalEntries:
+          type: integer
+        tvShowCount:
+          type: integer
+        movieCount:
+          type: integer
+        podcastCount:
+          type: integer
+        averageRating:
+          type: number
+        topGenres:
+          type: array
+          items:
+            type: object
+            properties:
+              genre:
+                type: string
+              count:
+                type: integer
+            required:
+              - genre
+              - count
+        recentEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/MediaEntry"
+      required:
+        - totalEntries
+        - tvShowCount
+        - movieCount
+        - podcastCount
+        - averageRating
+        - topGenres
+        - recentEntries
+
+    TmdbSearchResult:
+      type: object
+      properties:
+        tmdbId:
+          type: integer
+        title:
+          type: string
+        overview:
+          type: string
+        posterUrl:
+          type: string
+          nullable: true
+        releaseYear:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [tv, movie]
+      required:
+        - tmdbId
+        - title
+        - overview
+        - type
+
+    TmdbDetails:
+      type: object
+      properties:
+        tmdbId:
+          type: integer
+        title:
+          type: string
+        overview:
+          type: string
+        posterUrl:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            type: string
+        releaseYear:
+          type: string
+          nullable: true
+        numberOfSeasons:
+          type: integer
+          nullable: true
+        status:
+          type: string
+          nullable: true
+      required:
+        - tmdbId
+        - title
+        - overview
+        - genres
+
+    TmdbSeasonInfo:
+      type: object
+      properties:
+        tmdbId:
+          type: integer
+        showTitle:
+          type: string
+        latestSeason:
+          type: integer
+        totalSeasons:
+          type: integer
+        latestSeasonAirDate:
+          type: string
+          nullable: true
+      required:
+        - tmdbId
+        - showTitle
+        - latestSeason
+        - totalSeasons
+
+    TranscribeAudioBody:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+          description: Base64-encoded audio data
+        mimeType:
+          type: string
+          description: Audio MIME type (e.g. audio/webm)
+      required:
+        - audioBase64
+
+    TranscriptionResult:
+      type: object
+      properties:
+        text:
+          type: string
+      required:
+        - text
+
+    MoodMatchBody:
+      type: object
+      properties:
+        mood:
+          type: string
+          enum: [relaxed, excited, bored, sad, focused, adventurous]
+        genre:
+          type: string
+        type:
+          type: string
+          enum: [tv_show, movie, any]
+      required:
+        - mood
+        - genre
+
+    MoodMatchResult:
+      type: object
+      properties:
+        suggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/MoodSuggestion"
+        reasoning:
+          type: string
+      required:
+        - suggestions
+        - reasoning
+
+    MoodSuggestion:
+      type: object
+      properties:
+        title:
+          type: string
+        type:
+          type: string
+        description:
+          type: string
+        tmdbId:
+          type: integer
+          nullable: true
+        posterUrl:
+          type: string
+          nullable: true
+        matchReason:
+          type: string
+      required:
+        - title
+        - type
+        - description
+        - matchReason

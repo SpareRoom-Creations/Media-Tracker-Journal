@@ -1,0 +1,125 @@
+import { Router } from "express";
+import { openai } from "@workspace/integrations-openai-ai-server";
+import { ai } from "@workspace/integrations-gemini-ai";
+import { TranscribeAudioBody, MoodMatchBody } from "@workspace/api-zod";
+import { Buffer } from "node:buffer";
+
+const TMDB_BASE = "https://api.themoviedb.org/3";
+const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
+
+const router = Router();
+
+router.post("/ai/transcribe", async (req, res) => {
+  try {
+    const parsed = TranscribeAudioBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid body" });
+      return;
+    }
+    const { audioBase64, mimeType } = parsed.data;
+    const audioBuffer = Buffer.from(audioBase64, "base64");
+    const filename = mimeType?.includes("mp4") ? "audio.mp4" : mimeType?.includes("ogg") ? "audio.ogg" : "audio.webm";
+
+    const audioFile = new File([audioBuffer], filename, {
+      type: mimeType || "audio/webm",
+    });
+
+    const transcription = await openai.audio.transcriptions.create({
+      model: "gpt-4o-mini-transcribe",
+      file: audioFile,
+      response_format: "json",
+    });
+
+    res.json({ text: transcription.text });
+  } catch (err) {
+    req.log.error({ err }, "Transcription error");
+    res.status(500).json({ error: "Transcription failed" });
+  }
+});
+
+router.post("/ai/mood-match", async (req, res) => {
+  try {
+    const parsed = MoodMatchBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid body" });
+      return;
+    }
+    const { mood, genre, type } = parsed.data;
+
+    const mediaTypeStr =
+      type === "tv_show" ? "TV show" : type === "movie" ? "movie" : "TV show or movie";
+
+    const prompt = `You are a media recommendation expert. The user is feeling "${mood}" and wants to watch something in the "${genre}" genre (${mediaTypeStr}).
+
+Suggest 3 specific ${mediaTypeStr}s that perfectly match this mood. For each suggestion, provide:
+1. An exact title (real title that exists on TMDB)
+2. The media type (tv_show or movie)
+3. A brief 1-2 sentence description
+4. A specific reason why it matches this mood
+
+Respond ONLY with valid JSON in this exact format:
+{
+  "suggestions": [
+    {
+      "title": "exact title",
+      "type": "tv_show or movie",
+      "description": "brief description",
+      "matchReason": "why this matches the mood"
+    }
+  ],
+  "reasoning": "brief overall explanation of why these choices match the mood"
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: { maxOutputTokens: 8192, responseMimeType: "application/json" },
+    });
+
+    const text = response.text ?? "{}";
+    let result: { suggestions: Array<{ title: string; type: string; description: string; matchReason: string }>; reasoning: string };
+    try {
+      result = JSON.parse(text);
+    } catch {
+      res.status(500).json({ error: "AI response parsing failed" });
+      return;
+    }
+
+    const tmdbKey = process.env.TMDB_API_KEY;
+    if (tmdbKey) {
+      const enriched = await Promise.all(
+        (result.suggestions || []).map(async (s) => {
+          try {
+            const mediaType = s.type === "tv_show" ? "tv" : "movie";
+            const url = `${TMDB_BASE}/search/${mediaType}?api_key=${tmdbKey}&query=${encodeURIComponent(s.title)}&page=1`;
+            const resp = await fetch(url);
+            const data = (await resp.json()) as { results?: Array<{ id: number; poster_path?: string }> };
+            const first = data.results?.[0];
+            return {
+              ...s,
+              tmdbId: first?.id ?? null,
+              posterUrl: first?.poster_path ? `${TMDB_IMAGE_BASE}${first.poster_path}` : null,
+            };
+          } catch {
+            return { ...s, tmdbId: null, posterUrl: null };
+          }
+        })
+      );
+      res.json({ suggestions: enriched, reasoning: result.reasoning || "" });
+    } else {
+      res.json({
+        suggestions: (result.suggestions || []).map((s) => ({
+          ...s,
+          tmdbId: null,
+          posterUrl: null,
+        })),
+        reasoning: result.reasoning || "",
+      });
+    }
+  } catch (err) {
+    req.log.error({ err }, "Mood match error");
+    res.status(500).json({ error: "AI request failed" });
+  }
+});
+
+export default router;

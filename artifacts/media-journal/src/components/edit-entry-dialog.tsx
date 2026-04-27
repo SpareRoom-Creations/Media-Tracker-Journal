@@ -2,9 +2,11 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useUpdateEntry,
+  useTmdbSearch,
   getListEntriesQueryKey,
   getGetEntryQueryKey,
   getGetEntryStatsQueryKey,
+  getTmdbSearchQueryKey,
 } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -13,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import StarRating from "@/components/star-rating";
-import { Loader2 } from "lucide-react";
+import { Loader2, Globe, Search, Film, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const GENRES = ["Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Thriller", "Romance", "Documentary", "Animation", "Crime", "Fantasy", "True Crime", "Technology", "History", "Sports", "News", "Business"];
@@ -28,6 +30,17 @@ interface Entry {
   seasonNumber?: number | null;
   episodeNumber?: number | null;
   timestamp?: string | null;
+  tmdbId?: number | null;
+  posterUrl?: string | null;
+}
+
+interface TmdbResult {
+  tmdbId: number;
+  title: string;
+  overview: string;
+  posterUrl: string | null;
+  releaseYear: string | null;
+  type: string;
 }
 
 interface EditEntryDialogProps {
@@ -39,17 +52,30 @@ interface EditEntryDialogProps {
 export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialogProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({
-    title: entry.title,
-    genre: entry.genre,
-    rating: entry.rating,
-    thoughts: entry.thoughts || "",
-    seasonNumber: entry.seasonNumber?.toString() || "",
-    episodeNumber: entry.episodeNumber?.toString() || "",
-    timestamp: entry.timestamp || "",
-  });
 
-  const set = (key: string, value: unknown) => setForm((f) => ({ ...f, [key]: value }));
+  const [title, setTitle] = useState(entry.title);
+  const [genre, setGenre] = useState(entry.genre);
+  const [rating, setRating] = useState(entry.rating);
+  const [thoughts, setThoughts] = useState(entry.thoughts || "");
+  const [seasonNumber, setSeasonNumber] = useState(entry.seasonNumber?.toString() || "");
+  const [episodeNumber, setEpisodeNumber] = useState(entry.episodeNumber?.toString() || "");
+  const [timestamp, setTimestamp] = useState(entry.timestamp || "");
+  const [tmdbId, setTmdbId] = useState<number | undefined>(entry.tmdbId ?? undefined);
+  const [posterUrl, setPosterUrl] = useState<string | undefined>(entry.posterUrl ?? undefined);
+
+  const [tmdbSearch, setTmdbSearch] = useState("");
+  const [showTmdb, setShowTmdb] = useState(false);
+
+  const tmdbType = entry.type === "tv_show" ? "tv" : "movie";
+  const { data: tmdbResults, isLoading: tmdbLoading } = useTmdbSearch(
+    { query: tmdbSearch, type: tmdbType },
+    {
+      query: {
+        enabled: showTmdb && tmdbSearch.length >= 2,
+        queryKey: getTmdbSearchQueryKey({ query: tmdbSearch, type: tmdbType }),
+      },
+    }
+  );
 
   const updateEntry = useUpdateEntry({
     mutation: {
@@ -63,42 +89,136 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
     },
   });
 
+  const handlePickTmdb = (result: TmdbResult) => {
+    setTitle(result.title);
+    setTmdbId(result.tmdbId);
+    setPosterUrl(result.posterUrl || undefined);
+    setShowTmdb(false);
+    setTmdbSearch("");
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     updateEntry.mutate({
       id: entry.id,
       data: {
-        title: form.title,
-        genre: form.genre,
-        rating: form.rating,
-        thoughts: form.thoughts || undefined,
-        seasonNumber: form.seasonNumber ? Number(form.seasonNumber) : undefined,
-        episodeNumber: form.episodeNumber ? Number(form.episodeNumber) : undefined,
-        timestamp: form.timestamp || undefined,
+        title,
+        genre,
+        rating,
+        thoughts: thoughts || undefined,
+        seasonNumber: seasonNumber ? Number(seasonNumber) : undefined,
+        episodeNumber: episodeNumber ? Number(episodeNumber) : undefined,
+        timestamp: timestamp || undefined,
+        tmdbId: tmdbId ?? undefined,
+        posterUrl: posterUrl ?? undefined,
       },
     });
   };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="bg-card border-border max-w-lg">
+      <DialogContent className="bg-card border-border max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-foreground">Edit Entry</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+
+          {/* Title + TMDB */}
           <div className="space-y-2">
             <Label className="text-foreground">Title</Label>
-            <Input
-              data-testid="edit-input-title"
-              value={form.title}
-              onChange={(e) => set("title", e.target.value)}
-              className="bg-background border-border"
-              required
-            />
+            <div className="flex gap-2">
+              <Input
+                data-testid="edit-input-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="bg-background border-border flex-1"
+                required
+              />
+              {entry.type !== "podcast" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="border-border flex-shrink-0 px-3"
+                  onClick={() => {
+                    setTmdbSearch(title);
+                    setShowTmdb(!showTmdb);
+                  }}
+                  title="Search TMDB for poster"
+                >
+                  <Globe className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+
+            {/* TMDB search panel */}
+            {showTmdb && (
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    value={tmdbSearch}
+                    onChange={(e) => setTmdbSearch(e.target.value)}
+                    placeholder="Search TMDB..."
+                    className="pl-9 bg-background border-border"
+                  />
+                </div>
+                {tmdbLoading && (
+                  <div className="text-center py-3">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto text-primary" />
+                  </div>
+                )}
+                {tmdbResults && tmdbResults.length > 0 && (
+                  <div className="bg-background border border-border rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+                    {tmdbResults.map((r) => (
+                      <button
+                        key={r.tmdbId}
+                        type="button"
+                        onClick={() => handlePickTmdb(r as TmdbResult)}
+                        className="flex items-center gap-3 w-full p-3 hover:bg-secondary transition-colors border-b border-border last:border-0 text-left"
+                      >
+                        {r.posterUrl ? (
+                          <img src={r.posterUrl} alt={r.title} className="w-10 rounded object-cover aspect-[2/3] flex-shrink-0" />
+                        ) : (
+                          <div className="w-10 aspect-[2/3] rounded bg-muted flex items-center justify-center flex-shrink-0">
+                            <Film className="w-5 h-5 text-muted-foreground/40" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-medium text-foreground text-sm truncate">{r.title}</p>
+                          <p className="text-xs text-muted-foreground">{r.releaseYear}</p>
+                        </div>
+                        <Check className="w-4 h-4 text-primary ml-auto flex-shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Poster preview */}
+            {posterUrl && (
+              <div className="flex items-center gap-3 p-2 bg-background border border-border rounded-xl">
+                <img src={posterUrl} alt={title} className="w-12 rounded object-cover aspect-[2/3]" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">TMDB poster</p>
+                  <p className="text-sm font-medium text-foreground truncate">{title}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setPosterUrl(undefined); setTmdbId(undefined); }}
+                  className="text-xs text-muted-foreground hover:text-destructive transition-colors px-2"
+                >
+                  Remove
+                </button>
+              </div>
+            )}
           </div>
+
+          {/* Genre */}
           <div className="space-y-2">
             <Label className="text-foreground">Genre</Label>
-            <Select value={form.genre} onValueChange={(v) => set("genre", v)}>
+            <Select value={genre} onValueChange={setGenre}>
               <SelectTrigger data-testid="edit-select-genre" className="bg-background border-border">
                 <SelectValue />
               </SelectTrigger>
@@ -107,6 +227,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
               </SelectContent>
             </Select>
           </div>
+
           {entry.type === "tv_show" && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
@@ -114,8 +235,8 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
                 <Input
                   type="number"
                   data-testid="edit-input-season"
-                  value={form.seasonNumber}
-                  onChange={(e) => set("seasonNumber", e.target.value)}
+                  value={seasonNumber}
+                  onChange={(e) => setSeasonNumber(e.target.value)}
                   className="bg-background border-border"
                   min={1}
                 />
@@ -125,39 +246,43 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
                 <Input
                   type="number"
                   data-testid="edit-input-episode"
-                  value={form.episodeNumber}
-                  onChange={(e) => set("episodeNumber", e.target.value)}
+                  value={episodeNumber}
+                  onChange={(e) => setEpisodeNumber(e.target.value)}
                   className="bg-background border-border"
                   min={1}
                 />
               </div>
             </div>
           )}
+
           {entry.type === "podcast" && (
             <div className="space-y-2">
               <Label className="text-foreground">Timestamp</Label>
               <Input
                 data-testid="edit-input-timestamp"
-                value={form.timestamp}
-                onChange={(e) => set("timestamp", e.target.value)}
+                value={timestamp}
+                onChange={(e) => setTimestamp(e.target.value)}
                 className="bg-background border-border"
               />
             </div>
           )}
+
           <div className="space-y-2">
             <Label className="text-foreground">Rating</Label>
-            <StarRating value={form.rating} onChange={(v) => set("rating", v)} size="md" />
+            <StarRating value={rating} onChange={setRating} size="md" />
           </div>
+
           <div className="space-y-2">
             <Label className="text-foreground">Thoughts</Label>
             <Textarea
               data-testid="edit-input-thoughts"
-              value={form.thoughts}
-              onChange={(e) => set("thoughts", e.target.value)}
+              value={thoughts}
+              onChange={(e) => setThoughts(e.target.value)}
               rows={3}
               className="bg-background border-border resize-none"
             />
           </div>
+
           <div className="flex gap-2 justify-end">
             <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
             <Button

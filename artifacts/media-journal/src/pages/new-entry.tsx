@@ -416,17 +416,20 @@ export default function NewEntry() {
 
           {/* Streaming service */}
           <div className="space-y-2">
-            <Label className="text-foreground">Streaming Service</Label>
-            <Select value={streamingService} onValueChange={setStreamingService}>
-              <SelectTrigger className="bg-card border-border">
-                <SelectValue placeholder="Where did you watch / listen?" />
-              </SelectTrigger>
-              <SelectContent>
-                {STREAMING_SERVICES.map((s) => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label htmlFor="streaming-service" className="text-foreground">Streaming Service</Label>
+            <Input
+              id="streaming-service"
+              list="streaming-service-list"
+              value={streamingService}
+              onChange={(e) => setStreamingService(e.target.value)}
+              placeholder="e.g. Netflix, BBC One, free to air…"
+              className="bg-card border-border"
+            />
+            <datalist id="streaming-service-list">
+              {STREAMING_SERVICES.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
           </div>
 
           {/* Thoughts + voice */}

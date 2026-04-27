@@ -284,17 +284,20 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
           </div>
 
           <div className="space-y-2">
-            <Label className="text-foreground">Streaming Service</Label>
-            <Select value={streamingService} onValueChange={setStreamingService}>
-              <SelectTrigger className="bg-background border-border">
-                <SelectValue placeholder="Where did you watch / listen?" />
-              </SelectTrigger>
-              <SelectContent>
-                {STREAMING_SERVICES.map((s) => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label htmlFor="edit-streaming-service" className="text-foreground">Streaming Service</Label>
+            <Input
+              id="edit-streaming-service"
+              list="edit-streaming-service-list"
+              value={streamingService}
+              onChange={(e) => setStreamingService(e.target.value)}
+              placeholder="e.g. Netflix, BBC One, free to air…"
+              className="bg-background border-border"
+            />
+            <datalist id="edit-streaming-service-list">
+              {STREAMING_SERVICES.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
           </div>
 
           <div className="space-y-2">

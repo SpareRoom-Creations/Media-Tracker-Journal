@@ -25,7 +25,7 @@ const STREAMING_SERVICES = [
   "Hulu", "Peacock", "Paramount+", "AMC+", "Crunchyroll", "Discovery+",
   "Showtime", "Starz", "Tubi", "YouTube",
   "Spotify", "Apple Podcasts", "Amazon Music", "iHeartRadio", "Pocket Casts",
-  "Cinema / Theatre", "DVD / Blu-ray", "Other",
+  "Cinema / Theatre", "DVD / Blu-ray",
 ];
 
 interface Entry {
@@ -71,7 +71,13 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
   const [timestamp, setTimestamp] = useState(entry.timestamp || "");
   const [tmdbId, setTmdbId] = useState<number | undefined>(entry.tmdbId ?? undefined);
   const [posterUrl, setPosterUrl] = useState<string | undefined>(entry.posterUrl ?? undefined);
-  const [streamingService, setStreamingService] = useState(entry.streamingService || "");
+  const isPreset = STREAMING_SERVICES.includes(entry.streamingService ?? "");
+  const [serviceChoice, setServiceChoice] = useState(
+    entry.streamingService ? (isPreset ? entry.streamingService : "Other") : ""
+  );
+  const [customService, setCustomService] = useState(
+    entry.streamingService && !isPreset ? entry.streamingService : ""
+  );
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
@@ -121,7 +127,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
         timestamp: timestamp || undefined,
         tmdbId: tmdbId ?? undefined,
         posterUrl: posterUrl ?? undefined,
-        streamingService: streamingService || undefined,
+        streamingService: (serviceChoice === "Other" ? customService : serviceChoice) || undefined,
       },
     });
   };
@@ -284,20 +290,27 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="edit-streaming-service" className="text-foreground">Streaming Service</Label>
-            <Input
-              id="edit-streaming-service"
-              list="edit-streaming-service-list"
-              value={streamingService}
-              onChange={(e) => setStreamingService(e.target.value)}
-              placeholder="e.g. Netflix, BBC One, free to air…"
-              className="bg-background border-border"
-            />
-            <datalist id="edit-streaming-service-list">
-              {STREAMING_SERVICES.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
+            <Label className="text-foreground">Streaming Service</Label>
+            <Select value={serviceChoice} onValueChange={setServiceChoice}>
+              <SelectTrigger className="bg-background border-border">
+                <SelectValue placeholder="Where did you watch / listen?" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Other">Other (enter below)</SelectItem>
+                {STREAMING_SERVICES.map((s) => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {serviceChoice === "Other" && (
+              <Input
+                value={customService}
+                onChange={(e) => setCustomService(e.target.value)}
+                placeholder="e.g. BBC One, free to air, Channel 4…"
+                className="bg-background border-border"
+                autoFocus
+              />
+            )}
           </div>
 
           <div className="space-y-2">

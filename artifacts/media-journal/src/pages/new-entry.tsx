@@ -28,7 +28,7 @@ const STREAMING_SERVICES = [
   "Hulu", "Peacock", "Paramount+", "AMC+", "Crunchyroll", "Discovery+",
   "Showtime", "Starz", "Tubi", "YouTube",
   "Spotify", "Apple Podcasts", "Amazon Music", "iHeartRadio", "Pocket Casts",
-  "Cinema / Theatre", "DVD / Blu-ray", "Other",
+  "Cinema / Theatre", "DVD / Blu-ray",
 ];
 
 interface TmdbResult {
@@ -55,7 +55,8 @@ export default function NewEntry() {
   const [timestamp, setTimestamp] = useState("");
   const [tmdbId, setTmdbId] = useState<number | undefined>(undefined);
   const [posterUrl, setPosterUrl] = useState<string | undefined>(undefined);
-  const [streamingService, setStreamingService] = useState("");
+  const [serviceChoice, setServiceChoice] = useState("");
+  const [customService, setCustomService] = useState("");
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
@@ -241,7 +242,7 @@ export default function NewEntry() {
         timestamp: timestamp || undefined,
         tmdbId,
         posterUrl,
-        streamingService: streamingService || undefined,
+        streamingService: (serviceChoice === "Other" ? customService : serviceChoice) || undefined,
       },
     });
   };
@@ -416,20 +417,27 @@ export default function NewEntry() {
 
           {/* Streaming service */}
           <div className="space-y-2">
-            <Label htmlFor="streaming-service" className="text-foreground">Streaming Service</Label>
-            <Input
-              id="streaming-service"
-              list="streaming-service-list"
-              value={streamingService}
-              onChange={(e) => setStreamingService(e.target.value)}
-              placeholder="e.g. Netflix, BBC One, free to air…"
-              className="bg-card border-border"
-            />
-            <datalist id="streaming-service-list">
-              {STREAMING_SERVICES.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
+            <Label className="text-foreground">Streaming Service</Label>
+            <Select value={serviceChoice} onValueChange={setServiceChoice}>
+              <SelectTrigger className="bg-card border-border">
+                <SelectValue placeholder="Where did you watch / listen?" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Other">Other (enter below)</SelectItem>
+                {STREAMING_SERVICES.map((s) => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {serviceChoice === "Other" && (
+              <Input
+                value={customService}
+                onChange={(e) => setCustomService(e.target.value)}
+                placeholder="e.g. BBC One, free to air, Channel 4…"
+                className="bg-card border-border"
+                autoFocus
+              />
+            )}
           </div>
 
           {/* Thoughts + voice */}

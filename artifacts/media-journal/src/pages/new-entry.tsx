@@ -96,6 +96,10 @@ export default function NewEntry() {
         const blob = new Blob(chunksRef.current, { type: mr.mimeType });
         setAudioBlob(blob);
         stream.getTracks().forEach((t) => t.stop());
+        if (blob.size < 1000) {
+          toast({ title: "Recording too short", description: "Please record at least a second of audio.", variant: "destructive" });
+          return;
+        }
         handleTranscribe(blob, mr.mimeType);
       };
       mr.start();

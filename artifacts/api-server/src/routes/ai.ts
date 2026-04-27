@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { toFile } from "openai";
 import { ai } from "@workspace/integrations-gemini-ai";
 import { TranscribeAudioBody, MoodMatchBody } from "@workspace/api-zod";
 import { Buffer } from "node:buffer";
@@ -18,22 +19,27 @@ router.post("/ai/transcribe", async (req, res) => {
     }
     const { audioBase64, mimeType } = parsed.data;
     const audioBuffer = Buffer.from(audioBase64, "base64");
-    const filename = mimeType?.includes("mp4") ? "audio.mp4" : mimeType?.includes("ogg") ? "audio.ogg" : "audio.webm";
 
-    const audioFile = new File([audioBuffer], filename, {
-      type: mimeType || "audio/webm",
-    });
+    const baseMime = (mimeType || "audio/webm").split(";")[0].trim();
+    const filename = baseMime.includes("mp4") ? "audio.mp4"
+      : baseMime.includes("ogg") ? "audio.ogg"
+      : baseMime.includes("mp3") || baseMime.includes("mpeg") ? "audio.mp3"
+      : "audio.webm";
+
+    const audioFile = await toFile(audioBuffer, filename, { type: baseMime });
 
     const transcription = await openai.audio.transcriptions.create({
       model: "gpt-4o-mini-transcribe",
       file: audioFile,
-      response_format: "json",
+      response_format: "text",
     });
 
-    res.json({ text: transcription.text });
-  } catch (err) {
-    req.log.error({ err }, "Transcription error");
-    res.status(500).json({ error: "Transcription failed" });
+    const text = typeof transcription === "string" ? transcription : (transcription as { text?: string }).text ?? "";
+    res.json({ text });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    req.log.error({ err, message }, "Transcription error");
+    res.status(500).json({ error: "Transcription failed", detail: message });
   }
 });
 

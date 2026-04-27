@@ -125,10 +125,10 @@ export default function NewEntry() {
           });
 
           console.log("[transcribe] result:", result);
-          const transcribed = result?.text ?? "";
+          const transcribed = (result?.text ?? "").trim();
           console.log("[transcribe] text:", JSON.stringify(transcribed));
-          setThoughts(transcribed);
-          console.log("[transcribe] setThoughts called");
+          if (transcribed) setThoughts(transcribed);
+          console.log("[transcribe] setThoughts called with:", JSON.stringify(transcribed));
 
           if (transcribed) {
             toast({ title: "Transcribed!", description: "Voice note added to your thoughts." });

@@ -37,50 +37,45 @@ export default function NewEntry() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [form, setForm] = useState({
-    type: "movie" as "tv_show" | "movie" | "podcast",
-    title: "",
-    genre: "",
-    rating: 3,
-    thoughts: "",
-    seasonNumber: "",
-    episodeNumber: "",
-    timestamp: "",
-    tmdbId: undefined as number | undefined,
-    posterUrl: undefined as string | undefined,
-  });
+  const [type, setType] = useState<"tv_show" | "movie" | "podcast">("movie");
+  const [title, setTitle] = useState("");
+  const [genre, setGenre] = useState("");
+  const [rating, setRating] = useState(3);
+  const [thoughts, setThoughts] = useState("");
+  const [seasonNumber, setSeasonNumber] = useState("");
+  const [episodeNumber, setEpisodeNumber] = useState("");
+  const [timestamp, setTimestamp] = useState("");
+  const [tmdbId, setTmdbId] = useState<number | undefined>(undefined);
+  const [posterUrl, setPosterUrl] = useState<string | undefined>(undefined);
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
 
   const { data: tmdbResults, isLoading: tmdbLoading } = useTmdbSearch(
-    { query: tmdbSearch, type: form.type === "tv_show" ? "tv" : "movie" },
+    { query: tmdbSearch, type: type === "tv_show" ? "tv" : "movie" },
     {
       query: {
         enabled: showTmdb && tmdbSearch.length >= 2,
-        queryKey: getTmdbSearchQueryKey({ query: tmdbSearch, type: form.type === "tv_show" ? "tv" : "movie" }),
+        queryKey: getTmdbSearchQueryKey({ query: tmdbSearch, type: type === "tv_show" ? "tv" : "movie" }),
       },
     }
   );
 
   const transcribeAudio = useTranscribeAudio();
-
   const createEntry = useCreateEntry({
     mutation: {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListEntriesQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetEntryStatsQueryKey() });
-        toast({ title: "Entry added!", description: form.title });
+        toast({ title: "Entry added!", description: title });
         setLocation("/");
       },
     },
   });
-
-  const set = (key: string, value: unknown) => setForm((f) => ({ ...f, [key]: value }));
 
   const handleRecord = async () => {
     if (isRecording) {
@@ -91,17 +86,63 @@ export default function NewEntry() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       chunksRef.current = [];
-      const mr = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm" });
-      mr.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
-      mr.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: mr.mimeType });
-        setAudioBlob(blob);
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : "audio/webm";
+      const mr = new MediaRecorder(stream, { mimeType });
+      mr.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunksRef.current, { type: mr.mimeType });
         if (blob.size < 1000) {
-          toast({ title: "Recording too short", description: "Please record at least a second of audio.", variant: "destructive" });
+          toast({
+            title: "Recording too short",
+            description: "Please record at least a second of audio.",
+            variant: "destructive",
+          });
           return;
         }
-        handleTranscribe(blob, mr.mimeType);
+
+        setIsTranscribing(true);
+        try {
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const result = reader.result as string;
+              resolve(result.split(",")[1]);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+
+          const result = await transcribeAudio.mutateAsync({
+            data: { audioBase64: base64, mimeType: mr.mimeType },
+          });
+
+          const transcribed = result?.text ?? "";
+          setThoughts(transcribed);
+
+          if (transcribed) {
+            toast({ title: "Transcribed!", description: "Voice note added to your thoughts." });
+          } else {
+            toast({
+              title: "No speech detected",
+              description: "Try speaking louder or closer to the microphone.",
+              variant: "destructive",
+            });
+          }
+        } catch (err) {
+          console.error("Transcription error:", err);
+          toast({
+            title: "Transcription failed",
+            description: "Could not process the audio.",
+            variant: "destructive",
+          });
+        } finally {
+          setIsTranscribing(false);
+        }
       };
       mr.start();
       mediaRecorderRef.current = mr;
@@ -111,55 +152,32 @@ export default function NewEntry() {
     }
   };
 
-  const handleTranscribe = (blob: Blob, mimeType: string) => {
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const base64 = (reader.result as string).split(",")[1];
-      try {
-        const result = await transcribeAudio.mutateAsync({ data: { audioBase64: base64, mimeType } });
-        const text = result?.text ?? "";
-        setForm((prev) => ({ ...prev, thoughts: text }));
-        if (text) {
-          toast({ title: "Transcribed!", description: "Voice note added to your thoughts." });
-        } else {
-          toast({ title: "No speech detected", description: "Try speaking louder or closer to the microphone.", variant: "destructive" });
-        }
-      } catch {
-        toast({ title: "Transcription failed", description: "Could not process the audio.", variant: "destructive" });
-      }
-    };
-    reader.readAsDataURL(blob);
-  };
-
   const handlePickTmdb = (result: TmdbResult) => {
-    setForm((f) => ({
-      ...f,
-      title: result.title,
-      tmdbId: result.tmdbId,
-      posterUrl: result.posterUrl || undefined,
-    }));
+    setTitle(result.title);
+    setTmdbId(result.tmdbId);
+    setPosterUrl(result.posterUrl || undefined);
     setShowTmdb(false);
     setTmdbSearch("");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title || !form.genre) {
+    if (!title || !genre) {
       toast({ title: "Please fill in title and genre", variant: "destructive" });
       return;
     }
     createEntry.mutate({
       data: {
-        type: form.type,
-        title: form.title,
-        genre: form.genre,
-        rating: form.rating,
-        thoughts: form.thoughts || undefined,
-        seasonNumber: form.seasonNumber ? Number(form.seasonNumber) : undefined,
-        episodeNumber: form.episodeNumber ? Number(form.episodeNumber) : undefined,
-        timestamp: form.timestamp || undefined,
-        tmdbId: form.tmdbId,
-        posterUrl: form.posterUrl,
+        type,
+        title,
+        genre,
+        rating,
+        thoughts: thoughts || undefined,
+        seasonNumber: seasonNumber ? Number(seasonNumber) : undefined,
+        episodeNumber: episodeNumber ? Number(episodeNumber) : undefined,
+        timestamp: timestamp || undefined,
+        tmdbId,
+        posterUrl,
       },
     });
   };
@@ -186,9 +204,9 @@ export default function NewEntry() {
                 key={value}
                 type="button"
                 data-testid={`button-type-${value}`}
-                onClick={() => set("type", value)}
+                onClick={() => setType(value)}
                 className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium transition-all ${
-                  form.type === value
+                  type === value
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
                 }`}
@@ -206,8 +224,8 @@ export default function NewEntry() {
               <Input
                 id="title"
                 data-testid="input-title"
-                value={form.title}
-                onChange={(e) => set("title", e.target.value)}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
                 placeholder="What did you watch?"
                 className="bg-card border-border flex-1"
                 required
@@ -219,7 +237,7 @@ export default function NewEntry() {
                 size="sm"
                 className="border-border flex-shrink-0 px-3"
                 onClick={() => {
-                  setTmdbSearch(form.title);
+                  setTmdbSearch(title);
                   setShowTmdb(!showTmdb);
                 }}
               >
@@ -274,7 +292,7 @@ export default function NewEntry() {
           {/* Genre */}
           <div className="space-y-2">
             <Label className="text-foreground">Genre *</Label>
-            <Select value={form.genre} onValueChange={(v) => set("genre", v)}>
+            <Select value={genre} onValueChange={setGenre}>
               <SelectTrigger data-testid="select-genre" className="bg-card border-border">
                 <SelectValue placeholder="Select genre" />
               </SelectTrigger>
@@ -285,15 +303,15 @@ export default function NewEntry() {
           </div>
 
           {/* Extra fields */}
-          {form.type === "tv_show" && (
+          {type === "tv_show" && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label className="text-foreground">Season</Label>
                 <Input
                   type="number"
                   data-testid="input-season"
-                  value={form.seasonNumber}
-                  onChange={(e) => set("seasonNumber", e.target.value)}
+                  value={seasonNumber}
+                  onChange={(e) => setSeasonNumber(e.target.value)}
                   placeholder="1"
                   min={1}
                   className="bg-card border-border"
@@ -304,8 +322,8 @@ export default function NewEntry() {
                 <Input
                   type="number"
                   data-testid="input-episode"
-                  value={form.episodeNumber}
-                  onChange={(e) => set("episodeNumber", e.target.value)}
+                  value={episodeNumber}
+                  onChange={(e) => setEpisodeNumber(e.target.value)}
                   placeholder="1"
                   min={1}
                   className="bg-card border-border"
@@ -313,13 +331,13 @@ export default function NewEntry() {
               </div>
             </div>
           )}
-          {form.type === "podcast" && (
+          {type === "podcast" && (
             <div className="space-y-2">
               <Label className="text-foreground">Timestamp</Label>
               <Input
                 data-testid="input-timestamp"
-                value={form.timestamp}
-                onChange={(e) => set("timestamp", e.target.value)}
+                value={timestamp}
+                onChange={(e) => setTimestamp(e.target.value)}
                 placeholder="e.g. 45:30"
                 className="bg-card border-border"
               />
@@ -329,7 +347,7 @@ export default function NewEntry() {
           {/* Rating */}
           <div className="space-y-2">
             <Label className="text-foreground">Rating</Label>
-            <StarRating value={form.rating} onChange={(v) => set("rating", v)} size="lg" />
+            <StarRating value={rating} onChange={setRating} size="lg" />
           </div>
 
           {/* Thoughts + voice */}
@@ -340,29 +358,29 @@ export default function NewEntry() {
                 type="button"
                 data-testid="button-record"
                 onClick={handleRecord}
+                disabled={isTranscribing}
                 className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all ${
                   isRecording
                     ? "bg-destructive/10 border-destructive text-destructive recording-pulse"
+                    : isTranscribing
+                    ? "bg-card border-border text-muted-foreground cursor-wait"
                     : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
                 }`}
               >
                 {isRecording ? (
                   <><MicOff className="w-3.5 h-3.5" /> Stop Recording</>
+                ) : isTranscribing ? (
+                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Transcribing...</>
                 ) : (
                   <><Mic className="w-3.5 h-3.5" /> Record Voice Note</>
                 )}
               </button>
             </div>
-            {transcribeAudio.isPending && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Transcribing...
-              </div>
-            )}
             <Textarea
               id="thoughts"
               data-testid="input-thoughts"
-              value={form.thoughts}
-              onChange={(e) => set("thoughts", e.target.value)}
+              value={thoughts}
+              onChange={(e) => setThoughts(e.target.value)}
               placeholder="What did you think? (or record a voice note above)"
               rows={4}
               className="bg-card border-border resize-none"
@@ -370,11 +388,11 @@ export default function NewEntry() {
           </div>
 
           {/* Poster preview */}
-          {form.posterUrl && (
+          {posterUrl && (
             <div className="flex items-center gap-3 p-3 bg-card border border-border rounded-xl">
-              <img src={form.posterUrl} alt={form.title} className="w-16 rounded-lg object-cover aspect-[2/3]" />
+              <img src={posterUrl} alt={title} className="w-16 rounded-lg object-cover aspect-[2/3]" />
               <div>
-                <p className="font-medium text-foreground text-sm">{form.title}</p>
+                <p className="font-medium text-foreground text-sm">{title}</p>
                 <p className="text-xs text-muted-foreground">TMDB poster selected</p>
               </div>
             </div>

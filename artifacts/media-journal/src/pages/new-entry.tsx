@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -69,21 +69,6 @@ export default function NewEntry() {
 
   const transcribeAudio = useTranscribeAudio();
 
-  useEffect(() => {
-    if (transcribeAudio.isSuccess && transcribeAudio.data) {
-      const text = transcribeAudio.data.text ?? "";
-      setForm((f) => ({ ...f, thoughts: text }));
-      if (text) {
-        toast({ title: "Transcribed!", description: "Voice note added to thoughts." });
-      } else {
-        toast({ title: "No speech detected", description: "Try speaking louder or closer to the mic.", variant: "destructive" });
-      }
-    }
-    if (transcribeAudio.isError) {
-      toast({ title: "Transcription failed", description: "Could not process the audio.", variant: "destructive" });
-    }
-  }, [transcribeAudio.isSuccess, transcribeAudio.isError, transcribeAudio.data]);
-
   const createEntry = useCreateEntry({
     mutation: {
       onSuccess: () => {
@@ -128,9 +113,20 @@ export default function NewEntry() {
 
   const handleTranscribe = (blob: Blob, mimeType: string) => {
     const reader = new FileReader();
-    reader.onloadend = () => {
+    reader.onloadend = async () => {
       const base64 = (reader.result as string).split(",")[1];
-      transcribeAudio.mutate({ data: { audioBase64: base64, mimeType } });
+      try {
+        const result = await transcribeAudio.mutateAsync({ data: { audioBase64: base64, mimeType } });
+        const text = result?.text ?? "";
+        setForm((prev) => ({ ...prev, thoughts: text }));
+        if (text) {
+          toast({ title: "Transcribed!", description: "Voice note added to your thoughts." });
+        } else {
+          toast({ title: "No speech detected", description: "Try speaking louder or closer to the microphone.", variant: "destructive" });
+        }
+      } catch {
+        toast({ title: "Transcription failed", description: "Could not process the audio.", variant: "destructive" });
+      }
     };
     reader.readAsDataURL(blob);
   };

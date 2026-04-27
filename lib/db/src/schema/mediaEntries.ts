@@ -15,6 +15,8 @@ export const mediaEntriesTable = pgTable("media_entries", {
   tmdbId: integer("tmdb_id"),
   posterUrl: text("poster_url"),
   streamingService: text("streaming_service"),
+  status: text("status", { enum: ["watched", "wishlist"] }).notNull().default("watched"),
+  watchedDate: text("watched_date"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

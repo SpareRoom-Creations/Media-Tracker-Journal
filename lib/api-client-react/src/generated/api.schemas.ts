@@ -18,6 +18,14 @@ export const MediaEntryType = {
   podcast: "podcast",
 } as const;
 
+export type MediaEntryStatus =
+  (typeof MediaEntryStatus)[keyof typeof MediaEntryStatus];
+
+export const MediaEntryStatus = {
+  watched: "watched",
+  wishlist: "wishlist",
+} as const;
+
 export interface MediaEntry {
   id: number;
   type: MediaEntryType;
@@ -35,6 +43,8 @@ export interface MediaEntry {
   tmdbId?: number | null;
   posterUrl?: string | null;
   streamingService?: string | null;
+  status: MediaEntryStatus;
+  watchedDate?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -46,6 +56,14 @@ export const CreateEntryBodyType = {
   tv_show: "tv_show",
   movie: "movie",
   podcast: "podcast",
+} as const;
+
+export type CreateEntryBodyStatus =
+  (typeof CreateEntryBodyStatus)[keyof typeof CreateEntryBodyStatus];
+
+export const CreateEntryBodyStatus = {
+  watched: "watched",
+  wishlist: "wishlist",
 } as const;
 
 export interface CreateEntryBody {
@@ -64,6 +82,8 @@ export interface CreateEntryBody {
   tmdbId?: number | null;
   posterUrl?: string | null;
   streamingService?: string | null;
+  status?: CreateEntryBodyStatus;
+  watchedDate?: string | null;
 }
 
 export type UpdateEntryBodyType =
@@ -73,6 +93,14 @@ export const UpdateEntryBodyType = {
   tv_show: "tv_show",
   movie: "movie",
   podcast: "podcast",
+} as const;
+
+export type UpdateEntryBodyStatus =
+  (typeof UpdateEntryBodyStatus)[keyof typeof UpdateEntryBodyStatus];
+
+export const UpdateEntryBodyStatus = {
+  watched: "watched",
+  wishlist: "wishlist",
 } as const;
 
 export interface UpdateEntryBody {
@@ -91,6 +119,8 @@ export interface UpdateEntryBody {
   tmdbId?: number | null;
   posterUrl?: string | null;
   streamingService?: string | null;
+  status?: UpdateEntryBodyStatus;
+  watchedDate?: string | null;
 }
 
 export type EntryStatsTopGenresItem = {
@@ -196,6 +226,37 @@ export interface MoodMatchResult {
   reasoning: string;
 }
 
+export type WishlistRecommendBodyMood =
+  (typeof WishlistRecommendBodyMood)[keyof typeof WishlistRecommendBodyMood];
+
+export const WishlistRecommendBodyMood = {
+  relaxed: "relaxed",
+  excited: "excited",
+  bored: "bored",
+  sad: "sad",
+  focused: "focused",
+  adventurous: "adventurous",
+  any: "any",
+} as const;
+
+export type WishlistRecommendBodyWishlistItemsItem = {
+  title: string;
+  type: string;
+  genre: string;
+};
+
+export interface WishlistRecommendBody {
+  mood: WishlistRecommendBodyMood;
+  wishlistItems: WishlistRecommendBodyWishlistItemsItem[];
+}
+
+export interface WishlistRecommendResult {
+  recommendedTitle: string;
+  reason: string;
+  runnerUp?: string | null;
+  runnerUpReason?: string | null;
+}
+
 export type ListEntriesParams = {
   /**
    * Search by title
@@ -213,6 +274,10 @@ export type ListEntriesParams = {
    * Filter by minimum rating
    */
   rating?: number;
+  /**
+   * Filter by status
+   */
+  status?: ListEntriesStatus;
 };
 
 export type ListEntriesType =
@@ -222,6 +287,14 @@ export const ListEntriesType = {
   tv_show: "tv_show",
   movie: "movie",
   podcast: "podcast",
+} as const;
+
+export type ListEntriesStatus =
+  (typeof ListEntriesStatus)[keyof typeof ListEntriesStatus];
+
+export const ListEntriesStatus = {
+  watched: "watched",
+  wishlist: "wishlist",
 } as const;
 
 export type TmdbSearchParams = {

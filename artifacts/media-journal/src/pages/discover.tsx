@@ -3,10 +3,11 @@ import {
   useListEntries,
   useGetLatestSeason,
   useMoodMatch,
+  useWishlistRecommend,
   getListEntriesQueryKey,
   getGetLatestSeasonQueryKey,
 } from "@workspace/api-client-react";
-import { Tv, Sparkles, ChevronUp, Film, AlertCircle } from "lucide-react";
+import { Tv, Sparkles, ChevronUp, Film, AlertCircle, Bookmark, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -73,14 +74,35 @@ export default function Discover() {
   const [suggestions, setSuggestions] = useState<Array<{ title: string; type: string; description: string; matchReason: string; tmdbId?: number | null; posterUrl?: string | null }> | null>(null);
   const [reasoning, setReasoning] = useState("");
 
+  const [wishlistMood, setWishlistMood] = useState("any");
+  const [wishlistRec, setWishlistRec] = useState<{ recommendedTitle: string; reason: string; runnerUp?: string | null; runnerUpReason?: string | null } | null>(null);
+
   const moodMatch = useMoodMatch();
+  const wishlistRecommend = useWishlistRecommend();
 
   const { data: tvEntries, isLoading: tvLoading } = useListEntries(
     { type: "tv_show" },
     { query: { queryKey: getListEntriesQueryKey({ type: "tv_show" }) } }
   );
+  const { data: wishlistEntries, isLoading: wishlistLoading } = useListEntries(
+    { status: "wishlist" },
+    { query: { queryKey: getListEntriesQueryKey({ status: "wishlist" }) } }
+  );
 
   const tvWithTmdb = (tvEntries || []).filter((e) => e.tmdbId);
+
+  const handleWishlistRecommend = () => {
+    if (!wishlistEntries || wishlistEntries.length === 0) return;
+    wishlistRecommend.mutate(
+      {
+        data: {
+          mood: wishlistMood as "relaxed" | "excited" | "bored" | "sad" | "focused" | "adventurous" | "any",
+          wishlistItems: wishlistEntries.map((e) => ({ title: e.title, type: e.type, genre: e.genre })),
+        },
+      },
+      { onSuccess: (data) => setWishlistRec(data) }
+    );
+  };
 
   const handleMoodMatch = () => {
     if (!mood || !genre) return;
@@ -126,6 +148,100 @@ export default function Discover() {
               <LatestSeasonChecker key={entry.id} entry={entry} />
             ))}
             <p className="text-xs text-muted-foreground text-center pt-1">Showing only shows with newer seasons available</p>
+          </div>
+        )}
+      </section>
+
+      {/* Wishlist — What to Watch Next */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Bookmark className="w-5 h-5 text-amber-400" />
+          <h2 className="text-xl font-bold text-foreground">What to Watch Next</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">AI picks the best item from your wishlist based on your mood</p>
+
+        {wishlistLoading ? (
+          <Skeleton className="h-32 w-full rounded-xl" />
+        ) : !wishlistEntries || wishlistEntries.length === 0 ? (
+          <div className="text-center py-10 bg-card border border-border rounded-xl">
+            <Bookmark className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+            <p className="text-muted-foreground text-sm">Add items to your wishlist to get AI recommendations</p>
+          </div>
+        ) : (
+          <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Select value={wishlistMood} onValueChange={setWishlistMood}>
+                <SelectTrigger className="bg-background border-border flex-1">
+                  <SelectValue placeholder="I'm in the mood for..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="any">Any mood</SelectItem>
+                  {MOODS.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                onClick={handleWishlistRecommend}
+                disabled={wishlistRecommend.isPending}
+                className="bg-amber-500 hover:bg-amber-600 text-white sm:w-auto w-full"
+              >
+                {wishlistRecommend.isPending ? (
+                  <span className="flex items-center gap-2">
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    Thinking...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <Trophy className="w-4 h-4" /> Pick for Me
+                  </span>
+                )}
+              </Button>
+            </div>
+
+            <div className="text-xs text-muted-foreground">
+              {wishlistEntries.length} item{wishlistEntries.length !== 1 ? "s" : ""} in wishlist:{" "}
+              {wishlistEntries.slice(0, 3).map((e) => e.title).join(", ")}
+              {wishlistEntries.length > 3 ? ` +${wishlistEntries.length - 3} more` : ""}
+            </div>
+
+            {wishlistRecommend.isError && (
+              <div className="flex items-center gap-2 text-destructive text-sm p-3 bg-destructive/10 rounded-lg">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>Could not get recommendation. Please try again.</span>
+              </div>
+            )}
+
+            {wishlistRec && (
+              <div className="space-y-3 animate-fade-in-up">
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <Trophy className="w-4 h-4 text-amber-400" />
+                    </div>
+                    <div>
+                      <p className="text-xs text-amber-400 font-medium mb-1">Top Pick</p>
+                      <p className="font-bold text-foreground text-lg">{wishlistRec.recommendedTitle}</p>
+                      <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{wishlistRec.reason}</p>
+                    </div>
+                  </div>
+                </div>
+                {wishlistRec.runnerUp && (
+                  <div className="bg-card border border-border rounded-xl p-3 flex items-start gap-3">
+                    <div className="w-7 h-7 rounded-lg bg-muted flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <span className="text-xs font-bold text-muted-foreground">2</span>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium mb-0.5">Runner-up</p>
+                      <p className="font-semibold text-foreground">{wishlistRec.runnerUp}</p>
+                      {wishlistRec.runnerUpReason && (
+                        <p className="text-xs text-muted-foreground mt-0.5">{wishlistRec.runnerUpReason}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>

@@ -10,7 +10,7 @@ import {
   getGetEntryStatsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Edit, Trash2, Info, Tv, Mic, Calendar, Star, ExternalLink, MonitorPlay } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Info, Tv, Mic, Calendar, Star, ExternalLink, MonitorPlay, Bookmark, BookmarkCheck } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -134,6 +134,21 @@ export default function EntryDetail() {
               <span>{watchedLabel()}</span>
             </div>
           )}
+
+          <div className="flex items-center gap-2">
+            {entry.status === "wishlist" ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                <Bookmark className="w-3 h-3" /> Wishlist
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
+                <BookmarkCheck className="w-3 h-3" /> Watched
+              </span>
+            )}
+            {entry.watchedDate && entry.status !== "wishlist" && (
+              <span className="text-sm text-muted-foreground">{entry.watchedDate}</span>
+            )}
+          </div>
 
           {entry.streamingService && (
             <div className="flex items-center gap-1.5 text-sm">

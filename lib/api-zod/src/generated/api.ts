@@ -26,6 +26,10 @@ export const ListEntriesQueryParams = zod.object({
     .optional()
     .describe("Filter by media type"),
   rating: zod.coerce.number().optional().describe("Filter by minimum rating"),
+  status: zod
+    .enum(["watched", "wishlist"])
+    .optional()
+    .describe("Filter by status"),
 });
 
 export const listEntriesResponseRatingMax = 5;
@@ -43,6 +47,8 @@ export const ListEntriesResponseItem = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
+  status: zod.enum(["watched", "wishlist"]),
+  watchedDate: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
 });
@@ -65,6 +71,8 @@ export const CreateEntryBody = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
+  status: zod.enum(["watched", "wishlist"]).optional(),
+  watchedDate: zod.string().nullish(),
 });
 
 /**
@@ -101,6 +109,8 @@ export const GetEntryStatsResponse = zod.object({
       tmdbId: zod.number().nullish(),
       posterUrl: zod.string().nullish(),
       streamingService: zod.string().nullish(),
+      status: zod.enum(["watched", "wishlist"]),
+      watchedDate: zod.string().nullish(),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
     }),
@@ -129,6 +139,8 @@ export const GetEntryResponse = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
+  status: zod.enum(["watched", "wishlist"]),
+  watchedDate: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
 });
@@ -154,6 +166,8 @@ export const UpdateEntryBody = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
+  status: zod.enum(["watched", "wishlist"]).optional(),
+  watchedDate: zod.string().nullish(),
 });
 
 export const updateEntryResponseRatingMax = 5;
@@ -171,6 +185,8 @@ export const UpdateEntryResponse = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
+  status: zod.enum(["watched", "wishlist"]),
+  watchedDate: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
 });
@@ -249,6 +265,35 @@ export const TranscribeAudioBody = zod.object({
 
 export const TranscribeAudioResponse = zod.object({
   text: zod.string(),
+});
+
+/**
+ * @summary Get AI recommendation on which wishlist item to watch next
+ */
+export const WishlistRecommendBody = zod.object({
+  mood: zod.enum([
+    "relaxed",
+    "excited",
+    "bored",
+    "sad",
+    "focused",
+    "adventurous",
+    "any",
+  ]),
+  wishlistItems: zod.array(
+    zod.object({
+      title: zod.string(),
+      type: zod.string(),
+      genre: zod.string(),
+    }),
+  ),
+});
+
+export const WishlistRecommendResponse = zod.object({
+  recommendedTitle: zod.string(),
+  reason: zod.string(),
+  runnerUp: zod.string().nullish(),
+  runnerUpReason: zod.string().nullish(),
 });
 
 /**

@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import StarRating from "@/components/star-rating";
-import { Loader2, Globe, Search, Film, Check } from "lucide-react";
+import { Loader2, Globe, Search, Film, Check, Bookmark, BookmarkCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const GENRES = ["Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Thriller", "Romance", "Documentary", "Animation", "Crime", "Fantasy", "True Crime", "Technology", "History", "Sports", "News", "Business"];
@@ -41,6 +41,8 @@ interface Entry {
   tmdbId?: number | null;
   posterUrl?: string | null;
   streamingService?: string | null;
+  status: "watched" | "wishlist";
+  watchedDate?: string | null;
 }
 
 interface TmdbResult {
@@ -78,6 +80,8 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
   const [customService, setCustomService] = useState(
     entry.streamingService && !isPreset ? entry.streamingService : ""
   );
+  const [status, setStatus] = useState<"watched" | "wishlist">(entry.status || "watched");
+  const [watchedDate, setWatchedDate] = useState(entry.watchedDate || "");
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
@@ -128,6 +132,8 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
         tmdbId: tmdbId ?? undefined,
         posterUrl: posterUrl ?? undefined,
         streamingService: (serviceChoice === "Other" ? customService : serviceChoice) || undefined,
+        status,
+        watchedDate: status === "watched" && watchedDate ? watchedDate : undefined,
       },
     });
   };
@@ -284,10 +290,50 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label className="text-foreground">Rating</Label>
-            <StarRating value={rating} onChange={setRating} size="md" />
+          {/* Status toggle */}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setStatus("watched")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-medium transition-all ${
+                status === "watched"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-background border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <BookmarkCheck className="w-4 h-4" /> Watched
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatus("wishlist")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-medium transition-all ${
+                status === "wishlist"
+                  ? "bg-amber-500 text-white border-amber-500"
+                  : "bg-background border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Bookmark className="w-4 h-4" /> Wishlist
+            </button>
           </div>
+
+          {status === "watched" && (
+            <div className="space-y-2">
+              <Label className="text-foreground">Rating</Label>
+              <StarRating value={rating} onChange={setRating} size="md" />
+            </div>
+          )}
+
+          {status === "watched" && (
+            <div className="space-y-2">
+              <Label className="text-foreground">When did you watch?</Label>
+              <Input
+                value={watchedDate}
+                onChange={(e) => setWatchedDate(e.target.value)}
+                placeholder="e.g. Jan 2024, Summer 2023, 2022"
+                className="bg-background border-border"
+              />
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label className="text-foreground">Streaming Service</Label>

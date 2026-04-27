@@ -2,7 +2,7 @@ import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { toFile } from "openai";
 import { ai } from "@workspace/integrations-gemini-ai";
-import { TranscribeAudioBody, MoodMatchBody } from "@workspace/api-zod";
+import { TranscribeAudioBody, MoodMatchBody, WishlistRecommendBody } from "@workspace/api-zod";
 import { Buffer } from "node:buffer";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -124,6 +124,70 @@ Respond ONLY with valid JSON in this exact format:
     }
   } catch (err) {
     req.log.error({ err }, "Mood match error");
+    res.status(500).json({ error: "AI request failed" });
+  }
+});
+
+router.post("/ai/wishlist-recommend", async (req, res) => {
+  try {
+    const parsed = WishlistRecommendBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid body" });
+      return;
+    }
+    const { mood, wishlistItems } = parsed.data;
+
+    if (wishlistItems.length === 0) {
+      res.status(400).json({ error: "Wishlist is empty" });
+      return;
+    }
+
+    const itemList = wishlistItems
+      .map((item, i) => `${i + 1}. "${item.title}" (${item.type === "tv_show" ? "TV Show" : item.type === "movie" ? "Movie" : "Podcast"}, ${item.genre})`)
+      .join("\n");
+
+    const moodStr = mood === "any" ? "open to anything" : `feeling ${mood}`;
+
+    const prompt = `You are a media recommendation expert helping someone decide what to watch next from their personal wishlist.
+
+The user is ${moodStr} right now.
+
+Their wishlist:
+${itemList}
+
+Based on their current mood and the options available, recommend which ONE item they should watch next. Also suggest a runner-up.
+
+Respond ONLY with valid JSON in this exact format:
+{
+  "recommendedTitle": "exact title from the list",
+  "reason": "2-3 sentence explanation of why this is the perfect choice for their current mood",
+  "runnerUp": "exact title from the list or null",
+  "runnerUpReason": "brief reason or null"
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: { maxOutputTokens: 1024, responseMimeType: "application/json" },
+    });
+
+    const text = response.text ?? "{}";
+    let result: { recommendedTitle: string; reason: string; runnerUp?: string | null; runnerUpReason?: string | null };
+    try {
+      result = JSON.parse(text);
+    } catch {
+      res.status(500).json({ error: "AI response parsing failed" });
+      return;
+    }
+
+    res.json({
+      recommendedTitle: result.recommendedTitle || wishlistItems[0].title,
+      reason: result.reason || "",
+      runnerUp: result.runnerUp || null,
+      runnerUpReason: result.runnerUpReason || null,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Wishlist recommend error");
     res.status(500).json({ error: "AI request failed" });
   }
 });

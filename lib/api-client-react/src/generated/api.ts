@@ -33,6 +33,8 @@ import type {
   TranscribeAudioBody,
   TranscriptionResult,
   UpdateEntryBody,
+  WishlistRecommendBody,
+  WishlistRecommendResult,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -997,6 +999,92 @@ export const useTranscribeAudio = <
   TContext
 > => {
   return useMutation(getTranscribeAudioMutationOptions(options));
+};
+
+/**
+ * @summary Get AI recommendation on which wishlist item to watch next
+ */
+export const getWishlistRecommendUrl = () => {
+  return `/api/ai/wishlist-recommend`;
+};
+
+export const wishlistRecommend = async (
+  wishlistRecommendBody: WishlistRecommendBody,
+  options?: RequestInit,
+): Promise<WishlistRecommendResult> => {
+  return customFetch<WishlistRecommendResult>(getWishlistRecommendUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(wishlistRecommendBody),
+  });
+};
+
+export const getWishlistRecommendMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof wishlistRecommend>>,
+    TError,
+    { data: BodyType<WishlistRecommendBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof wishlistRecommend>>,
+  TError,
+  { data: BodyType<WishlistRecommendBody> },
+  TContext
+> => {
+  const mutationKey = ["wishlistRecommend"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof wishlistRecommend>>,
+    { data: BodyType<WishlistRecommendBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return wishlistRecommend(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type WishlistRecommendMutationResult = NonNullable<
+  Awaited<ReturnType<typeof wishlistRecommend>>
+>;
+export type WishlistRecommendMutationBody = BodyType<WishlistRecommendBody>;
+export type WishlistRecommendMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Get AI recommendation on which wishlist item to watch next
+ */
+export const useWishlistRecommend = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof wishlistRecommend>>,
+    TError,
+    { data: BodyType<WishlistRecommendBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof wishlistRecommend>>,
+  TError,
+  { data: BodyType<WishlistRecommendBody> },
+  TContext
+> => {
+  return useMutation(getWishlistRecommendMutationOptions(options));
 };
 
 /**

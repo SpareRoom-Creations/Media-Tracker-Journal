@@ -59,6 +59,12 @@ paths:
           schema:
             type: number
           description: Filter by minimum rating
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [watched, wishlist]
+          description: Filter by status
       responses:
         "200":
           description: List of entries
@@ -246,6 +252,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TranscriptionResult"
 
+  /ai/wishlist-recommend:
+    post:
+      operationId: wishlistRecommend
+      tags: [ai]
+      summary: Get AI recommendation on which wishlist item to watch next
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WishlistRecommendBody"
+      responses:
+        "200":
+          description: Wishlist recommendation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistRecommendResult"
+
   /ai/mood-match:
     post:
       operationId: moodMatch
@@ -312,6 +337,12 @@ components:
         streamingService:
           type: string
           nullable: true
+        status:
+          type: string
+          enum: [watched, wishlist]
+        watchedDate:
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -324,6 +355,7 @@ components:
         - title
         - genre
         - rating
+        - status
         - createdAt
         - updatedAt
 
@@ -360,6 +392,12 @@ components:
           type: string
           nullable: true
         streamingService:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [watched, wishlist]
+        watchedDate:
           type: string
           nullable: true
       required:
@@ -401,6 +439,12 @@ components:
           type: string
           nullable: true
         streamingService:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [watched, wishlist]
+        watchedDate:
           type: string
           nullable: true
 
@@ -587,3 +631,45 @@ components:
         - type
         - description
         - matchReason
+
+    WishlistRecommendBody:
+      type: object
+      properties:
+        mood:
+          type: string
+          enum: [relaxed, excited, bored, sad, focused, adventurous, any]
+        wishlistItems:
+          type: array
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+              type:
+                type: string
+              genre:
+                type: string
+            required:
+              - title
+              - type
+              - genre
+      required:
+        - mood
+        - wishlistItems
+
+    WishlistRecommendResult:
+      type: object
+      properties:
+        recommendedTitle:
+          type: string
+        reason:
+          type: string
+        runnerUp:
+          type: string
+          nullable: true
+        runnerUpReason:
+          type: string
+          nullable: true
+      required:
+        - recommendedTitle
+        - reason

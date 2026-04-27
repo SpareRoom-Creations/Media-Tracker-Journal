@@ -10,7 +10,7 @@ import {
   getTmdbSearchQueryKey,
 } from "@workspace/api-client-react";
 import {
-  Mic, MicOff, Search, Check, Film, Loader2, Tv, Globe, ArrowLeft
+  Mic, MicOff, Search, Check, Film, Loader2, Tv, Globe, ArrowLeft, Bookmark, BookmarkCheck
 } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -57,6 +57,8 @@ export default function NewEntry() {
   const [posterUrl, setPosterUrl] = useState<string | undefined>(undefined);
   const [serviceChoice, setServiceChoice] = useState("");
   const [customService, setCustomService] = useState("");
+  const [status, setStatus] = useState<"watched" | "wishlist">("watched");
+  const [watchedDate, setWatchedDate] = useState("");
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
@@ -235,7 +237,7 @@ export default function NewEntry() {
         type,
         title,
         genre,
-        rating,
+        rating: status === "wishlist" ? 0 : rating,
         thoughts: thoughts || undefined,
         seasonNumber: seasonNumber ? Number(seasonNumber) : undefined,
         episodeNumber: episodeNumber ? Number(episodeNumber) : undefined,
@@ -243,6 +245,8 @@ export default function NewEntry() {
         tmdbId,
         posterUrl,
         streamingService: (serviceChoice === "Other" ? customService : serviceChoice) || undefined,
+        status,
+        watchedDate: status === "watched" && watchedDate ? watchedDate : undefined,
       },
     });
   };
@@ -280,6 +284,32 @@ export default function NewEntry() {
                 {label}
               </button>
             ))}
+          </div>
+
+          {/* Status toggle */}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setStatus("watched")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-medium transition-all ${
+                status === "watched"
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <BookmarkCheck className="w-4 h-4" /> Already Watched
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatus("wishlist")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-medium transition-all ${
+                status === "wishlist"
+                  ? "bg-amber-500 text-white border-amber-500"
+                  : "bg-card border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Bookmark className="w-4 h-4" /> Add to Wishlist
+            </button>
           </div>
 
           {/* Title + TMDB search */}
@@ -409,11 +439,26 @@ export default function NewEntry() {
             </div>
           )}
 
-          {/* Rating */}
-          <div className="space-y-2">
-            <Label className="text-foreground">Rating</Label>
-            <StarRating value={rating} onChange={setRating} size="lg" />
-          </div>
+          {/* Rating — only for watched */}
+          {status === "watched" && (
+            <div className="space-y-2">
+              <Label className="text-foreground">Rating</Label>
+              <StarRating value={rating} onChange={setRating} size="lg" />
+            </div>
+          )}
+
+          {/* Watched date — only for watched */}
+          {status === "watched" && (
+            <div className="space-y-2">
+              <Label className="text-foreground">When did you watch?</Label>
+              <Input
+                value={watchedDate}
+                onChange={(e) => setWatchedDate(e.target.value)}
+                placeholder="e.g. Jan 2024, Summer 2023, 2022"
+                className="bg-card border-border"
+              />
+            </div>
+          )}
 
           {/* Streaming service */}
           <div className="space-y-2">

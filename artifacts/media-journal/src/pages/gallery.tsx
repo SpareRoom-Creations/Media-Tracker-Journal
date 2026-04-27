@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useListEntries, useGetEntryStats, getListEntriesQueryKey } from "@workspace/api-client-react";
-import { Search, Plus, Film, Tv, Mic, Star, TrendingUp } from "lucide-react";
+import { Search, Plus, Film, Tv, Mic, Star, BookmarkCheck, Bookmark } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,12 +15,14 @@ export default function Gallery() {
   const [genre, setGenre] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [ratingFilter, setRatingFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "watched" | "wishlist">("all");
 
   const params = {
     search: search || undefined,
     genre: genre !== "all" ? genre : undefined,
     type: typeFilter !== "all" ? (typeFilter as "tv_show" | "movie" | "podcast") : undefined,
     rating: ratingFilter !== "all" ? Number(ratingFilter) : undefined,
+    status: statusFilter !== "all" ? (statusFilter as "watched" | "wishlist") : undefined,
   };
 
   const { data: entries, isLoading } = useListEntries(params, {
@@ -51,6 +53,24 @@ export default function Gallery() {
           ))}
         </div>
       )}
+
+      {/* Status tabs */}
+      <div className="flex gap-1 p-1 bg-card border border-border rounded-xl w-fit">
+        {([["all", "All", Star], ["watched", "Watched", BookmarkCheck], ["wishlist", "Wishlist", Bookmark]] as const).map(([val, label, Icon]) => (
+          <button
+            key={val}
+            onClick={() => setStatusFilter(val)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              statusFilter === val
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {label}
+          </button>
+        ))}
+      </div>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
@@ -144,6 +164,11 @@ export default function Gallery() {
                   <div className="absolute top-2 left-2">
                     <MediaTypeBadge type={entry.type} />
                   </div>
+                  {entry.status === "wishlist" && (
+                    <div className="absolute top-2 right-2 bg-amber-500/90 rounded-full p-1">
+                      <Bookmark className="w-3 h-3 text-white fill-white" />
+                    </div>
+                  )}
                 </div>
                 <div className="p-3 space-y-1">
                   <p className="font-semibold text-foreground text-sm leading-tight truncate">{entry.title}</p>
@@ -151,7 +176,14 @@ export default function Gallery() {
                   {entry.streamingService && (
                     <p className="text-xs text-primary/80 font-medium truncate">{entry.streamingService}</p>
                   )}
-                  <StarRating value={entry.rating} readonly size="sm" />
+                  {entry.status === "wishlist" ? (
+                    <p className="text-xs text-amber-500 font-medium">Want to watch</p>
+                  ) : (
+                    <>
+                      {entry.watchedDate && <p className="text-xs text-muted-foreground">{entry.watchedDate}</p>}
+                      <StarRating value={entry.rating} readonly size="sm" />
+                    </>
+                  )}
                 </div>
               </div>
             </Link>

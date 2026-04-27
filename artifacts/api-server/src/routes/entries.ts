@@ -20,13 +20,14 @@ router.get("/entries", async (req, res) => {
       res.status(400).json({ error: "Invalid query params" });
       return;
     }
-    const { search, genre, type, rating } = parsed.data;
+    const { search, genre, type, rating, status } = parsed.data;
 
     const conditions = [];
     if (search) conditions.push(ilike(mediaEntriesTable.title, `%${search}%`));
     if (genre) conditions.push(eq(mediaEntriesTable.genre, genre));
     if (type) conditions.push(eq(mediaEntriesTable.type, type));
     if (rating !== undefined) conditions.push(gte(mediaEntriesTable.rating, rating));
+    if (status) conditions.push(eq(mediaEntriesTable.status, status));
 
     const entries = await db
       .select()

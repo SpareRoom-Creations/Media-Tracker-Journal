@@ -96,7 +96,9 @@ export default function NewEntry() {
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: mr.mimeType });
-        if (blob.size < 1000) {
+        console.log("[onstop] blob size:", blob.size, "mime:", mr.mimeType);
+
+        if (blob.size < 500) {
           toast({
             title: "Recording too short",
             description: "Please record at least a second of audio.",
@@ -117,12 +119,16 @@ export default function NewEntry() {
             reader.readAsDataURL(blob);
           });
 
+          console.log("[transcribe] sending base64 len:", base64.length);
           const result = await transcribeAudio.mutateAsync({
             data: { audioBase64: base64, mimeType: mr.mimeType },
           });
 
+          console.log("[transcribe] result:", result);
           const transcribed = result?.text ?? "";
+          console.log("[transcribe] text:", JSON.stringify(transcribed));
           setThoughts(transcribed);
+          console.log("[transcribe] setThoughts called");
 
           if (transcribed) {
             toast({ title: "Transcribed!", description: "Voice note added to your thoughts." });
@@ -134,7 +140,7 @@ export default function NewEntry() {
             });
           }
         } catch (err) {
-          console.error("Transcription error:", err);
+          console.error("[transcribe] error:", err);
           toast({
             title: "Transcription failed",
             description: "Could not process the audio.",

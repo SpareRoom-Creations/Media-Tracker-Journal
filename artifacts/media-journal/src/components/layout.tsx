@@ -28,23 +28,23 @@ export default function Layout({ children }: LayoutProps) {
                 key={href}
                 href={href}
                 data-testid={`nav-link-${label.toLowerCase()}`}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                   location === href
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                {label}
+                <span className="hidden sm:inline">{label}</span>
               </Link>
             ))}
             <Link
               href="/entry/new"
               data-testid="nav-link-new-entry"
-              className="flex items-center gap-1.5 ml-2 px-3 py-1.5 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+              className="flex items-center gap-1.5 ml-1 px-2.5 py-1.5 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
             >
               <Plus className="w-4 h-4" />
-              Add
+              <span className="hidden sm:inline">Add</span>
             </Link>
           </nav>
         </div>

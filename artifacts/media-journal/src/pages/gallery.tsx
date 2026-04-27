@@ -32,20 +32,20 @@ export default function Gallery() {
     <div className="space-y-6">
       {/* Stats bar */}
       {stats && (
-        <div className="grid grid-cols-4 gap-3 animate-fade-in-up">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-fade-in-up">
           {[
             { label: "Total", value: stats.totalEntries, icon: Star },
             { label: "TV Shows", value: stats.tvShowCount, icon: Tv },
             { label: "Movies", value: stats.movieCount, icon: Film },
             { label: "Podcasts", value: stats.podcastCount, icon: Mic },
           ].map(({ label, value, icon: Icon }) => (
-            <div key={label} className="bg-card border border-border rounded-xl p-3 flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <div key={label} className="bg-card border border-border rounded-xl p-3 flex items-center gap-2 sm:gap-3">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                 <Icon className="w-4 h-4 text-primary" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-lg font-bold text-foreground">{value}</div>
-                <div className="text-xs text-muted-foreground">{label}</div>
+                <div className="text-xs text-muted-foreground truncate">{label}</div>
               </div>
             </div>
           ))}

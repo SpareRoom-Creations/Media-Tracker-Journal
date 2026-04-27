@@ -104,10 +104,10 @@ export default function EntryDetail() {
         </Link>
       </div>
 
-      <div className="flex gap-6 animate-fade-in-up">
+      <div className="flex flex-col sm:flex-row gap-5 sm:gap-6 animate-fade-in-up">
         {/* Poster */}
-        <div className="flex-shrink-0 w-40 sm:w-52">
-          <div className="aspect-[2/3] rounded-xl overflow-hidden bg-muted shadow-lg">
+        <div className="flex-shrink-0 w-full sm:w-52">
+          <div className="aspect-[2/3] sm:aspect-[2/3] rounded-xl overflow-hidden bg-muted shadow-lg max-w-[180px] sm:max-w-none mx-auto sm:mx-0">
             {entry.posterUrl ? (
               <img src={entry.posterUrl} alt={entry.title} className="w-full h-full object-cover" />
             ) : (

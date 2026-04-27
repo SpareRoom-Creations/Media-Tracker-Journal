@@ -134,7 +134,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="bg-card border-border max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="bg-card border-border w-[calc(100vw-2rem)] sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-foreground">Edit Entry</DialogTitle>
         </DialogHeader>
@@ -295,7 +295,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
               <SelectTrigger className="bg-background border-border">
                 <SelectValue placeholder="Where did you watch / listen?" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper" className="max-h-[40vh] overflow-y-auto">
                 <SelectItem value="Other">Other (enter below)</SelectItem>
                 {STREAMING_SERVICES.map((s) => (
                   <SelectItem key={s} value={s}>{s}</SelectItem>

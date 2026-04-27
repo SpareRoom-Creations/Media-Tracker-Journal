@@ -257,7 +257,7 @@ export default function NewEntry() {
         </Link>
       </div>
 
-      <div className="animate-fade-in-up">
+      <div className="animate-fade-in-up max-w-lg mx-auto">
         <h1 className="text-2xl font-bold text-foreground mb-1">Add to Journal</h1>
         <p className="text-muted-foreground text-sm mb-6">Track what you're watching or listening to</p>
 
@@ -422,7 +422,7 @@ export default function NewEntry() {
               <SelectTrigger className="bg-card border-border">
                 <SelectValue placeholder="Where did you watch / listen?" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper" className="max-h-[40vh] overflow-y-auto">
                 <SelectItem value="Other">Other (enter below)</SelectItem>
                 {STREAMING_SERVICES.map((s) => (
                   <SelectItem key={s} value={s}>{s}</SelectItem>

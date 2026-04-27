@@ -148,6 +148,9 @@ export default function Gallery() {
                 <div className="p-3 space-y-1">
                   <p className="font-semibold text-foreground text-sm leading-tight truncate">{entry.title}</p>
                   <p className="text-xs text-muted-foreground">{entry.genre}</p>
+                  {entry.streamingService && (
+                    <p className="text-xs text-primary/80 font-medium truncate">{entry.streamingService}</p>
+                  )}
                   <StarRating value={entry.rating} readonly size="sm" />
                 </div>
               </div>

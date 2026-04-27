@@ -20,6 +20,14 @@ import { useToast } from "@/hooks/use-toast";
 
 const GENRES = ["Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Thriller", "Romance", "Documentary", "Animation", "Crime", "Fantasy", "True Crime", "Technology", "History", "Sports", "News", "Business"];
 
+const STREAMING_SERVICES = [
+  "Netflix", "Disney+", "HBO Max", "Amazon Prime Video", "Apple TV+",
+  "Hulu", "Peacock", "Paramount+", "AMC+", "Crunchyroll", "Discovery+",
+  "Showtime", "Starz", "Tubi", "YouTube",
+  "Spotify", "Apple Podcasts", "Amazon Music", "iHeartRadio", "Pocket Casts",
+  "Cinema / Theatre", "DVD / Blu-ray", "Other",
+];
+
 interface Entry {
   id: number;
   type: "tv_show" | "movie" | "podcast";
@@ -32,6 +40,7 @@ interface Entry {
   timestamp?: string | null;
   tmdbId?: number | null;
   posterUrl?: string | null;
+  streamingService?: string | null;
 }
 
 interface TmdbResult {
@@ -62,6 +71,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
   const [timestamp, setTimestamp] = useState(entry.timestamp || "");
   const [tmdbId, setTmdbId] = useState<number | undefined>(entry.tmdbId ?? undefined);
   const [posterUrl, setPosterUrl] = useState<string | undefined>(entry.posterUrl ?? undefined);
+  const [streamingService, setStreamingService] = useState(entry.streamingService || "");
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
@@ -111,6 +121,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
         timestamp: timestamp || undefined,
         tmdbId: tmdbId ?? undefined,
         posterUrl: posterUrl ?? undefined,
+        streamingService: streamingService || undefined,
       },
     });
   };
@@ -270,6 +281,20 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
           <div className="space-y-2">
             <Label className="text-foreground">Rating</Label>
             <StarRating value={rating} onChange={setRating} size="md" />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-foreground">Streaming Service</Label>
+            <Select value={streamingService} onValueChange={setStreamingService}>
+              <SelectTrigger className="bg-background border-border">
+                <SelectValue placeholder="Where did you watch / listen?" />
+              </SelectTrigger>
+              <SelectContent>
+                {STREAMING_SERVICES.map((s) => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">

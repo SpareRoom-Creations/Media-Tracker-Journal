@@ -23,6 +23,14 @@ import { useToast } from "@/hooks/use-toast";
 
 const GENRES = ["Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Thriller", "Romance", "Documentary", "Animation", "Crime", "Fantasy", "True Crime", "Technology", "History", "Sports", "News", "Business"];
 
+const STREAMING_SERVICES = [
+  "Netflix", "Disney+", "HBO Max", "Amazon Prime Video", "Apple TV+",
+  "Hulu", "Peacock", "Paramount+", "AMC+", "Crunchyroll", "Discovery+",
+  "Showtime", "Starz", "Tubi", "YouTube",
+  "Spotify", "Apple Podcasts", "Amazon Music", "iHeartRadio", "Pocket Casts",
+  "Cinema / Theatre", "DVD / Blu-ray", "Other",
+];
+
 interface TmdbResult {
   tmdbId: number;
   title: string;
@@ -47,6 +55,7 @@ export default function NewEntry() {
   const [timestamp, setTimestamp] = useState("");
   const [tmdbId, setTmdbId] = useState<number | undefined>(undefined);
   const [posterUrl, setPosterUrl] = useState<string | undefined>(undefined);
+  const [streamingService, setStreamingService] = useState("");
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
@@ -232,6 +241,7 @@ export default function NewEntry() {
         timestamp: timestamp || undefined,
         tmdbId,
         posterUrl,
+        streamingService: streamingService || undefined,
       },
     });
   };
@@ -402,6 +412,21 @@ export default function NewEntry() {
           <div className="space-y-2">
             <Label className="text-foreground">Rating</Label>
             <StarRating value={rating} onChange={setRating} size="lg" />
+          </div>
+
+          {/* Streaming service */}
+          <div className="space-y-2">
+            <Label className="text-foreground">Streaming Service</Label>
+            <Select value={streamingService} onValueChange={setStreamingService}>
+              <SelectTrigger className="bg-card border-border">
+                <SelectValue placeholder="Where did you watch / listen?" />
+              </SelectTrigger>
+              <SelectContent>
+                {STREAMING_SERVICES.map((s) => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Thoughts + voice */}

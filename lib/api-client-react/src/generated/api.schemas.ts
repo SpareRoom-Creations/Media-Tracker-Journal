@@ -34,6 +34,7 @@ export interface MediaEntry {
   thoughts?: string | null;
   tmdbId?: number | null;
   posterUrl?: string | null;
+  streamingService?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -62,6 +63,7 @@ export interface CreateEntryBody {
   thoughts?: string | null;
   tmdbId?: number | null;
   posterUrl?: string | null;
+  streamingService?: string | null;
 }
 
 export type UpdateEntryBodyType =
@@ -88,6 +90,7 @@ export interface UpdateEntryBody {
   thoughts?: string | null;
   tmdbId?: number | null;
   posterUrl?: string | null;
+  streamingService?: string | null;
 }
 
 export type EntryStatsTopGenresItem = {

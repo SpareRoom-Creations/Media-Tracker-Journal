@@ -42,6 +42,7 @@ export const ListEntriesResponseItem = zod.object({
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
+  streamingService: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
 });
@@ -63,6 +64,7 @@ export const CreateEntryBody = zod.object({
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
+  streamingService: zod.string().nullish(),
 });
 
 /**
@@ -98,6 +100,7 @@ export const GetEntryStatsResponse = zod.object({
       thoughts: zod.string().nullish(),
       tmdbId: zod.number().nullish(),
       posterUrl: zod.string().nullish(),
+      streamingService: zod.string().nullish(),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
     }),
@@ -125,6 +128,7 @@ export const GetEntryResponse = zod.object({
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
+  streamingService: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
 });
@@ -149,6 +153,7 @@ export const UpdateEntryBody = zod.object({
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
+  streamingService: zod.string().nullish(),
 });
 
 export const updateEntryResponseRatingMax = 5;
@@ -165,6 +170,7 @@ export const UpdateEntryResponse = zod.object({
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
+  streamingService: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
 });

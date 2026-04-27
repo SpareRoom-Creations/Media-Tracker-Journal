@@ -14,6 +14,7 @@ export const mediaEntriesTable = pgTable("media_entries", {
   thoughts: text("thoughts"),
   tmdbId: integer("tmdb_id"),
   posterUrl: text("poster_url"),
+  streamingService: text("streaming_service"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

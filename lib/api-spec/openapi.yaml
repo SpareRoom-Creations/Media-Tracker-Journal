@@ -309,6 +309,9 @@ components:
         posterUrl:
           type: string
           nullable: true
+        streamingService:
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -356,6 +359,9 @@ components:
         posterUrl:
           type: string
           nullable: true
+        streamingService:
+          type: string
+          nullable: true
       required:
         - type
         - title
@@ -392,6 +398,9 @@ components:
           type: integer
           nullable: true
         posterUrl:
+          type: string
+          nullable: true
+        streamingService:
           type: string
           nullable: true
 

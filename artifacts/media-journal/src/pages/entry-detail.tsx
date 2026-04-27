@@ -10,7 +10,7 @@ import {
   getGetEntryStatsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Edit, Trash2, Info, Tv, Mic, Calendar, Star, ExternalLink } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Info, Tv, Mic, Calendar, Star, ExternalLink, MonitorPlay } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -132,6 +132,13 @@ export default function EntryDetail() {
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
               {entry.type === "tv_show" ? <Tv className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               <span>{watchedLabel()}</span>
+            </div>
+          )}
+
+          {entry.streamingService && (
+            <div className="flex items-center gap-1.5 text-sm">
+              <MonitorPlay className="w-4 h-4 text-primary" />
+              <span className="text-foreground font-medium">{entry.streamingService}</span>
             </div>
           )}
 

@@ -52,8 +52,14 @@ export default function NewEntry() {
   const [showTmdb, setShowTmdb] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [micDevices, setMicDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedMicId, setSelectedMicId] = useState<string>("");
+  const selectedMicIdRef = useRef<string>("");
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const animFrameRef = useRef<number>(0);
 
   const { data: tmdbResults, isLoading: tmdbLoading } = useTmdbSearch(
     { query: tmdbSearch, type: type === "tv_show" ? "tv" : "movie" },
@@ -77,14 +83,56 @@ export default function NewEntry() {
     },
   });
 
+  const loadMicDevices = async (): Promise<string> => {
+    try {
+      await navigator.mediaDevices.getUserMedia({ audio: true });
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const mics = devices.filter((d) => d.kind === "audioinput");
+      setMicDevices(mics);
+      const firstId = mics[0]?.deviceId ?? "";
+      setSelectedMicId(firstId);
+      selectedMicIdRef.current = firstId;
+      return firstId;
+    } catch {
+      toast({ title: "Microphone access denied", variant: "destructive" });
+      return "";
+    }
+  };
+
   const handleRecord = async () => {
     if (isRecording) {
+      cancelAnimationFrame(animFrameRef.current);
+      setAudioLevel(0);
       mediaRecorderRef.current?.stop();
       setIsRecording(false);
       return;
     }
+    let deviceId = selectedMicIdRef.current;
+    if (micDevices.length === 0) {
+      deviceId = await loadMicDevices();
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const constraints: MediaStreamConstraints = {
+        audio: deviceId ? { deviceId: { exact: deviceId } } : true,
+      };
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+
+      const audioCtx = new AudioContext();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      analyserRef.current = analyser;
+
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        analyser.getByteFrequencyData(dataArray);
+        const avg = dataArray.reduce((s, v) => s + v, 0) / dataArray.length;
+        setAudioLevel(Math.min(100, avg * 2));
+        animFrameRef.current = requestAnimationFrame(tick);
+      };
+      animFrameRef.current = requestAnimationFrame(tick);
+
       chunksRef.current = [];
       const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
         ? "audio/webm;codecs=opus"
@@ -367,7 +415,7 @@ export default function NewEntry() {
                 disabled={isTranscribing}
                 className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all ${
                   isRecording
-                    ? "bg-destructive/10 border-destructive text-destructive recording-pulse"
+                    ? "bg-destructive/10 border-destructive text-destructive"
                     : isTranscribing
                     ? "bg-card border-border text-muted-foreground cursor-wait"
                     : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
@@ -382,6 +430,39 @@ export default function NewEntry() {
                 )}
               </button>
             </div>
+
+            {/* Mic selector + level meter — shown when recording or devices loaded */}
+            {(micDevices.length > 0 || isRecording) && (
+              <div className="flex items-center gap-2">
+                {micDevices.length > 1 && (
+                  <select
+                    value={selectedMicId}
+                    onChange={(e) => { setSelectedMicId(e.target.value); selectedMicIdRef.current = e.target.value; }}
+                    disabled={isRecording}
+                    className="flex-1 text-xs bg-card border border-border rounded-lg px-2 py-1.5 text-muted-foreground"
+                  >
+                    {micDevices.map((d) => (
+                      <option key={d.deviceId} value={d.deviceId}>
+                        {d.label || `Microphone ${d.deviceId.slice(0, 6)}`}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {isRecording && (
+                  <div className="flex items-center gap-1.5 flex-1">
+                    <Mic className="w-3.5 h-3.5 text-destructive flex-shrink-0" />
+                    <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-destructive rounded-full transition-all duration-75"
+                        style={{ width: `${audioLevel}%` }}
+                      />
+                    </div>
+                    <span className="text-xs text-muted-foreground w-6 text-right">{Math.round(audioLevel)}%</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             <Textarea
               id="thoughts"
               data-testid="input-thoughts"

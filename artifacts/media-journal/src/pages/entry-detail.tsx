@@ -10,7 +10,7 @@ import {
   getGetEntryStatsQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Edit, Trash2, Info, Tv, Mic, Calendar, Star } from "lucide-react";
+import { ArrowLeft, Edit, Trash2, Info, Tv, Mic, Calendar, Star, ExternalLink } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -166,6 +166,17 @@ export default function EntryDetail() {
               >
                 <Info className="w-4 h-4 mr-1.5" /> What's this about?
               </Button>
+            )}
+            {entry.tmdbId && entry.type !== "podcast" && (
+              <a
+                href={`https://www.themoviedb.org/${entry.type === "tv_show" ? "tv" : "movie"}/${entry.tmdbId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button variant="outline" size="sm">
+                  <ExternalLink className="w-4 h-4 mr-1.5" /> View on TMDB
+                </Button>
+              </a>
             )}
             <Button
               data-testid="button-delete"

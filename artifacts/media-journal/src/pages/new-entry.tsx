@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -68,6 +68,22 @@ export default function NewEntry() {
   );
 
   const transcribeAudio = useTranscribeAudio();
+
+  useEffect(() => {
+    if (transcribeAudio.isSuccess && transcribeAudio.data) {
+      const text = transcribeAudio.data.text ?? "";
+      setForm((f) => ({ ...f, thoughts: text }));
+      if (text) {
+        toast({ title: "Transcribed!", description: "Voice note added to thoughts." });
+      } else {
+        toast({ title: "No speech detected", description: "Try speaking louder or closer to the mic.", variant: "destructive" });
+      }
+    }
+    if (transcribeAudio.isError) {
+      toast({ title: "Transcription failed", description: "Could not process the audio.", variant: "destructive" });
+    }
+  }, [transcribeAudio.isSuccess, transcribeAudio.isError, transcribeAudio.data]);
+
   const createEntry = useCreateEntry({
     mutation: {
       onSuccess: () => {
@@ -110,24 +126,11 @@ export default function NewEntry() {
     }
   };
 
-  const handleTranscribe = async (blob: Blob, mimeType: string) => {
+  const handleTranscribe = (blob: Blob, mimeType: string) => {
     const reader = new FileReader();
     reader.onloadend = () => {
       const base64 = (reader.result as string).split(",")[1];
-      transcribeAudio.mutate(
-        { data: { audioBase64: base64, mimeType } },
-        {
-          onSuccess: (data) => {
-            if (data.text) {
-              set("thoughts", data.text);
-              toast({ title: "Transcribed!", description: "Your voice note has been transcribed." });
-            }
-          },
-          onError: () => {
-            toast({ title: "Transcription failed", variant: "destructive" });
-          },
-        }
-      );
+      transcribeAudio.mutate({ data: { audioBase64: base64, mimeType } });
     };
     reader.readAsDataURL(blob);
   };

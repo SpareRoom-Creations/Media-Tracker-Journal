@@ -325,3 +325,19 @@ export const MoodMatchResponse = zod.object({
   ),
   reasoning: zod.string(),
 });
+
+/**
+ * @summary Polish and improve thoughts text using AI
+ */
+export const PolishThoughtsBody = zod.object({
+  thoughts: zod.string().describe("Raw thoughts text to polish"),
+  title: zod.string().optional().describe("Title of the media for context"),
+  mediaType: zod
+    .enum(["tv_show", "movie", "podcast"])
+    .optional()
+    .describe("Type of media for context"),
+});
+
+export const PolishThoughtsResponse = zod.object({
+  polishedText: zod.string(),
+});

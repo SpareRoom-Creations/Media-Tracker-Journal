@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useUpdateEntry,
   useTmdbSearch,
+  usePolishThoughts,
   getListEntriesQueryKey,
   getGetEntryQueryKey,
   getGetEntryStatsQueryKey,
@@ -15,10 +16,22 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import StarRating from "@/components/star-rating";
-import { Loader2, Globe, Search, Film, Check, Bookmark, BookmarkCheck } from "lucide-react";
+import { Loader2, Globe, Search, Film, Check, Bookmark, BookmarkCheck, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const GENRES = ["Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Thriller", "Romance", "Documentary", "Animation", "Crime", "Fantasy", "True Crime", "Technology", "History", "Sports", "News", "Business"];
+
+const TMDB_GENRE_MAP: Record<string, string> = {
+  "Science Fiction": "Sci-Fi",
+  "Mystery": "Thriller",
+  "War": "Action",
+  "Family": "Animation",
+  "Music": "Documentary",
+  "Western": "Action",
+  "Biography": "Documentary",
+  "Talk": "News",
+  "Reality": "News",
+};
 
 const STREAMING_SERVICES = [
   "Netflix", "Disney+", "HBO Max", "Amazon Prime Video", "Apple TV+",
@@ -82,6 +95,8 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
   );
   const [status, setStatus] = useState<"watched" | "wishlist">(entry.status || "watched");
   const [watchedDate, setWatchedDate] = useState(entry.watchedDate || "");
+  const [tmdbSeasonCount, setTmdbSeasonCount] = useState(0);
+  const [isPolishing, setIsPolishing] = useState(false);
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
@@ -97,6 +112,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
     }
   );
 
+  const polishThoughts = usePolishThoughts();
   const updateEntry = useUpdateEntry({
     mutation: {
       onSuccess: () => {
@@ -109,12 +125,56 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
     },
   });
 
-  const handlePickTmdb = (result: TmdbResult) => {
+  const handlePickTmdb = async (result: TmdbResult) => {
     setTitle(result.title);
     setTmdbId(result.tmdbId);
     setPosterUrl(result.posterUrl || undefined);
     setShowTmdb(false);
     setTmdbSearch("");
+
+    if (result.tmdbId) {
+      try {
+        const resp = await fetch(`/api/tmdb/details?tmdbId=${result.tmdbId}&type=${tmdbType}`);
+        if (resp.ok) {
+          const details = await resp.json() as { genres: string[]; numberOfSeasons?: number | null };
+          if (details.genres && details.genres.length > 0) {
+            for (const g of details.genres) {
+              const mapped = TMDB_GENRE_MAP[g] ?? g;
+              if (GENRES.includes(mapped)) {
+                setGenre(mapped);
+                break;
+              }
+            }
+          }
+          if (entry.type === "tv_show" && details.numberOfSeasons) {
+            setTmdbSeasonCount(details.numberOfSeasons);
+          }
+        }
+      } catch {
+        // silently fail
+      }
+    }
+  };
+
+  const handlePolish = async () => {
+    if (!thoughts.trim()) {
+      toast({ title: "Add some thoughts first", variant: "destructive" });
+      return;
+    }
+    setIsPolishing(true);
+    try {
+      const result = await polishThoughts.mutateAsync({
+        data: { thoughts, title: title || undefined, mediaType: entry.type },
+      });
+      if (result.polishedText) {
+        setThoughts(result.polishedText);
+        toast({ title: "Polished!", description: "Your thoughts have been refined." });
+      }
+    } catch {
+      toast({ title: "Polish failed", description: "Could not refine your thoughts.", variant: "destructive" });
+    } finally {
+      setIsPolishing(false);
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -229,7 +289,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
                 </div>
                 <button
                   type="button"
-                  onClick={() => { setPosterUrl(undefined); setTmdbId(undefined); }}
+                  onClick={() => { setPosterUrl(undefined); setTmdbId(undefined); setTmdbSeasonCount(0); }}
                   className="text-xs text-muted-foreground hover:text-destructive transition-colors px-2"
                 >
                   Remove
@@ -255,17 +315,30 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label className="text-foreground">Season</Label>
-                <Input
-                  type="number"
-                  data-testid="edit-input-season"
-                  value={seasonNumber}
-                  onChange={(e) => setSeasonNumber(e.target.value)}
-                  className="bg-background border-border"
-                  min={1}
-                />
+                {tmdbSeasonCount > 0 ? (
+                  <Select value={seasonNumber} onValueChange={setSeasonNumber}>
+                    <SelectTrigger data-testid="edit-input-season" className="bg-background border-border">
+                      <SelectValue placeholder="Season" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: tmdbSeasonCount }, (_, i) => i + 1).map((n) => (
+                        <SelectItem key={n} value={String(n)}>Season {n}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    type="number"
+                    data-testid="edit-input-season"
+                    value={seasonNumber}
+                    onChange={(e) => setSeasonNumber(e.target.value)}
+                    className="bg-background border-border"
+                    min={1}
+                  />
+                )}
               </div>
               <div className="space-y-2">
-                <Label className="text-foreground">Episode</Label>
+                <Label className="text-foreground">Episode <span className="text-muted-foreground font-normal">(optional)</span></Label>
                 <Input
                   type="number"
                   data-testid="edit-input-episode"
@@ -308,11 +381,11 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
               onClick={() => setStatus("wishlist")}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-medium transition-all ${
                 status === "wishlist"
-                  ? "bg-amber-500 text-white border-amber-500"
+                  ? "bg-accent text-accent-foreground border-accent"
                   : "bg-background border-border text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Bookmark className="w-4 h-4" /> Wishlist
+              <Bookmark className="w-4 h-4" /> Queue
             </button>
           </div>
 
@@ -336,7 +409,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
           )}
 
           <div className="space-y-2">
-            <Label className="text-foreground">Streaming Service</Label>
+            <Label className="text-foreground">Platform</Label>
             <Select value={serviceChoice} onValueChange={setServiceChoice}>
               <SelectTrigger className="bg-background border-border">
                 <SelectValue placeholder="Where did you watch / listen?" />
@@ -360,7 +433,25 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
           </div>
 
           <div className="space-y-2">
-            <Label className="text-foreground">Thoughts</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-foreground">Thoughts</Label>
+              <button
+                type="button"
+                onClick={handlePolish}
+                disabled={isPolishing}
+                className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all ${
+                  isPolishing
+                    ? "bg-background border-border text-muted-foreground cursor-wait"
+                    : "bg-background border-border text-muted-foreground hover:text-foreground hover:border-accent/50"
+                }`}
+              >
+                {isPolishing ? (
+                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Polishing...</>
+                ) : (
+                  <><Sparkles className="w-3.5 h-3.5" /> Polish with AI</>
+                )}
+              </button>
+            </div>
             <Textarea
               data-testid="edit-input-thoughts"
               value={thoughts}

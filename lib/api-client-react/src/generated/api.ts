@@ -26,6 +26,8 @@ import type {
   MediaEntry,
   MoodMatchBody,
   MoodMatchResult,
+  PolishThoughtsBody,
+  PolishThoughtsResult,
   TmdbDetails,
   TmdbSearchParams,
   TmdbSearchResult,
@@ -1171,4 +1173,90 @@ export const useMoodMatch = <
   TContext
 > => {
   return useMutation(getMoodMatchMutationOptions(options));
+};
+
+/**
+ * @summary Polish and improve thoughts text using AI
+ */
+export const getPolishThoughtsUrl = () => {
+  return `/api/ai/polish-thoughts`;
+};
+
+export const polishThoughts = async (
+  polishThoughtsBody: PolishThoughtsBody,
+  options?: RequestInit,
+): Promise<PolishThoughtsResult> => {
+  return customFetch<PolishThoughtsResult>(getPolishThoughtsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(polishThoughtsBody),
+  });
+};
+
+export const getPolishThoughtsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof polishThoughts>>,
+    TError,
+    { data: BodyType<PolishThoughtsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof polishThoughts>>,
+  TError,
+  { data: BodyType<PolishThoughtsBody> },
+  TContext
+> => {
+  const mutationKey = ["polishThoughts"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof polishThoughts>>,
+    { data: BodyType<PolishThoughtsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return polishThoughts(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PolishThoughtsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof polishThoughts>>
+>;
+export type PolishThoughtsMutationBody = BodyType<PolishThoughtsBody>;
+export type PolishThoughtsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Polish and improve thoughts text using AI
+ */
+export const usePolishThoughts = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof polishThoughts>>,
+    TError,
+    { data: BodyType<PolishThoughtsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof polishThoughts>>,
+  TError,
+  { data: BodyType<PolishThoughtsBody> },
+  TContext
+> => {
+  return useMutation(getPolishThoughtsMutationOptions(options));
 };

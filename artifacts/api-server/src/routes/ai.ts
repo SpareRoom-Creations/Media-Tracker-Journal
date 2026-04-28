@@ -2,7 +2,7 @@ import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { toFile } from "openai";
 import { ai } from "@workspace/integrations-gemini-ai";
-import { TranscribeAudioBody, MoodMatchBody, WishlistRecommendBody } from "@workspace/api-zod";
+import { TranscribeAudioBody, MoodMatchBody, WishlistRecommendBody, PolishThoughtsBody } from "@workspace/api-zod";
 import { Buffer } from "node:buffer";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -188,6 +188,58 @@ Respond ONLY with valid JSON in this exact format:
     });
   } catch (err) {
     req.log.error({ err }, "Wishlist recommend error");
+    res.status(500).json({ error: "AI request failed" });
+  }
+});
+
+router.post("/ai/polish-thoughts", async (req, res) => {
+  try {
+    const parsed = PolishThoughtsBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid body" });
+      return;
+    }
+    const { thoughts, title, mediaType } = parsed.data;
+
+    const mediaLabel = mediaType === "tv_show" ? "TV show" : mediaType === "movie" ? "movie" : mediaType === "podcast" ? "podcast" : "media";
+    const contextStr = title ? ` about the ${mediaLabel} "${title}"` : "";
+
+    const prompt = `You are helping someone write a polished review or journal entry${contextStr}.
+
+Here are their raw notes:
+"${thoughts}"
+
+Rewrite this into a well-written, engaging 2-4 sentence review that:
+- Keeps the person's original opinions and feelings intact
+- Sounds natural and personal (first person, conversational but polished)
+- Captures the key points they made
+- Does NOT add opinions or facts they didn't mention
+
+Reply with ONLY the polished text. No quotes, no labels, no preamble — just the improved sentences.`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      config: { maxOutputTokens: 1024 },
+    });
+
+    let polishedText = (response.text ?? "").trim();
+
+    if (!polishedText) {
+      const parts = response.candidates?.[0]?.content?.parts;
+      if (parts?.length) {
+        polishedText = parts.map((p: { text?: string }) => p.text ?? "").join("").trim();
+      }
+    }
+
+    if (!polishedText) {
+      req.log.warn({ polishedText }, "Polish thoughts: empty AI response");
+      res.status(500).json({ error: "AI returned empty response" });
+      return;
+    }
+    res.json({ polishedText });
+  } catch (err) {
+    req.log.error({ err }, "Polish thoughts error");
     res.status(500).json({ error: "AI request failed" });
   }
 });

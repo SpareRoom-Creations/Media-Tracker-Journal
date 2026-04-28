@@ -67,61 +67,61 @@
 }
 
 :root {
-  --button-outline: rgba(0,0,0, .10);
+  --button-outline: rgba(0,0,0, .08);
   --badge-outline: rgba(0,0,0, .05);
-  --opaque-button-border-intensity: -8;
-  --elevate-1: rgba(0,0,0, .03);
-  --elevate-2: rgba(0,0,0, .08);
+  --opaque-button-border-intensity: -6;
+  --elevate-1: rgba(0,0,0, .02);
+  --elevate-2: rgba(0,0,0, .05);
 
-  /* Deep cinematic warm palette — like a dimly lit home theater */
-  --background: 220 20% 8%;
-  --foreground: 36 30% 90%;
-  --border: 220 18% 20%;
-  --card: 220 22% 12%;
-  --card-foreground: 36 30% 90%;
-  --card-border: 220 18% 22%;
-  --sidebar: 220 24% 10%;
-  --sidebar-foreground: 36 30% 85%;
-  --sidebar-border: 220 18% 18%;
-  --sidebar-primary: 35 85% 55%;
-  --sidebar-primary-foreground: 220 20% 8%;
-  --sidebar-accent: 220 22% 16%;
-  --sidebar-accent-foreground: 36 30% 85%;
-  --sidebar-ring: 35 85% 55%;
-  --popover: 220 22% 12%;
-  --popover-foreground: 36 30% 90%;
-  --popover-border: 220 18% 22%;
-  --primary: 35 85% 55%;
-  --primary-foreground: 220 20% 8%;
-  --secondary: 220 22% 16%;
-  --secondary-foreground: 36 30% 85%;
-  --muted: 220 20% 14%;
-  --muted-foreground: 220 15% 55%;
-  --accent: 35 60% 30%;
-  --accent-foreground: 36 30% 90%;
-  --destructive: 0 70% 50%;
+  /* Summer / Boho / Beachy palette — warm whites, coral, ocean teal, sandy hues */
+  --background: 38 35% 96%;        /* warm sandy cream */
+  --foreground: 20 25% 18%;        /* warm dark brown */
+  --border: 34 28% 84%;            /* light sandy border */
+  --card: 0 0% 100%;               /* pure white cards */
+  --card-foreground: 20 25% 18%;
+  --card-border: 34 22% 88%;
+  --sidebar: 38 30% 94%;
+  --sidebar-foreground: 20 25% 22%;
+  --sidebar-border: 34 22% 86%;
+  --sidebar-primary: 14 68% 55%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 38 28% 90%;
+  --sidebar-accent-foreground: 20 25% 22%;
+  --sidebar-ring: 14 68% 55%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 20 25% 18%;
+  --popover-border: 34 22% 88%;
+  --primary: 14 68% 55%;           /* warm coral / terracotta */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 38 28% 91%;         /* light sandy secondary */
+  --secondary-foreground: 20 25% 25%;
+  --muted: 36 22% 91%;             /* warm light muted */
+  --muted-foreground: 25 14% 50%;  /* warm medium gray */
+  --accent: 176 48% 40%;           /* ocean teal accent */
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 68% 52%;
   --destructive-foreground: 0 0% 100%;
-  --input: 220 18% 22%;
-  --ring: 35 85% 55%;
-  --chart-1: 35 85% 55%;
-  --chart-2: 200 70% 50%;
-  --chart-3: 280 60% 55%;
-  --chart-4: 150 60% 45%;
-  --chart-5: 0 65% 55%;
+  --input: 34 22% 88%;
+  --ring: 14 68% 55%;
+  --chart-1: 14 68% 55%;
+  --chart-2: 176 48% 40%;
+  --chart-3: 38 75% 58%;
+  --chart-4: 150 45% 45%;
+  --chart-5: 345 60% 55%;
 
   --app-font-sans: 'Inter', system-ui, sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: 0.625rem;
 
-  --shadow-2xs: 0px 1px 3px 0px rgba(0,0,0,0.4);
-  --shadow-xs: 0px 1px 3px 0px rgba(0,0,0,0.4);
-  --shadow-sm: 0px 2px 6px 0px rgba(0,0,0,0.45), 0px 1px 2px -1px rgba(0,0,0,0.3);
-  --shadow: 0px 4px 12px 0px rgba(0,0,0,0.5), 0px 2px 4px -1px rgba(0,0,0,0.35);
-  --shadow-md: 0px 6px 20px 0px rgba(0,0,0,0.55), 0px 2px 4px -1px rgba(0,0,0,0.35);
-  --shadow-lg: 0px 10px 30px 0px rgba(0,0,0,0.6), 0px 4px 6px -1px rgba(0,0,0,0.4);
-  --shadow-xl: 0px 20px 50px 0px rgba(0,0,0,0.65), 0px 8px 10px -1px rgba(0,0,0,0.4);
-  --shadow-2xl: 0px 40px 80px 0px rgba(0,0,0,0.7);
+  --shadow-2xs: 0px 1px 3px 0px rgba(0,0,0,0.08);
+  --shadow-xs: 0px 1px 3px 0px rgba(0,0,0,0.08);
+  --shadow-sm: 0px 2px 6px 0px rgba(0,0,0,0.10), 0px 1px 2px -1px rgba(0,0,0,0.06);
+  --shadow: 0px 4px 12px 0px rgba(0,0,0,0.12), 0px 2px 4px -1px rgba(0,0,0,0.06);
+  --shadow-md: 0px 6px 20px 0px rgba(0,0,0,0.12), 0px 2px 4px -1px rgba(0,0,0,0.06);
+  --shadow-lg: 0px 10px 30px 0px rgba(0,0,0,0.14), 0px 4px 6px -1px rgba(0,0,0,0.08);
+  --shadow-xl: 0px 20px 50px 0px rgba(0,0,0,0.16), 0px 8px 10px -1px rgba(0,0,0,0.08);
+  --shadow-2xl: 0px 40px 80px 0px rgba(0,0,0,0.18);
 
   --primary-border: hsl(var(--primary));
   --primary-border: hsl(from hsl(var(--primary)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
@@ -178,5 +178,5 @@
 
 .poster-card:hover {
   transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.18);
 }

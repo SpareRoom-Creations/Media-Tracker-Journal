@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { useListEntries, useGetEntryStats, getListEntriesQueryKey } from "@workspace/api-client-react";
-import { Search, Plus, Film, Tv, Mic, Star, BookmarkCheck, Bookmark } from "lucide-react";
+import {
+  useListEntries,
+  useGetEntryStats,
+  useGetLatestSeason,
+  getListEntriesQueryKey,
+  getGetLatestSeasonQueryKey,
+} from "@workspace/api-client-react";
+import { Search, Plus, Film, Tv, Mic, Star, BookmarkCheck, Bookmark, ChevronUp, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +15,67 @@ import StarRating from "@/components/star-rating";
 import MediaTypeBadge from "@/components/media-type-badge";
 
 const GENRES = ["Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Thriller", "Romance", "Documentary", "Animation", "Crime", "Fantasy", "True Crime", "Technology", "History", "Sports", "News", "Business"];
+
+function NewSeasonBadge({ entry }: { entry: { id: number; title: string; seasonNumber?: number | null; tmdbId: number } }) {
+  const { data: seasonInfo } = useGetLatestSeason(
+    { tmdbId: entry.tmdbId },
+    {
+      query: {
+        enabled: true,
+        queryKey: getGetLatestSeasonQueryKey({ tmdbId: entry.tmdbId }),
+        staleTime: 1000 * 60 * 30,
+      },
+    }
+  );
+
+  if (!seasonInfo) return null;
+  const watchedSeason = entry.seasonNumber || 0;
+  if (seasonInfo.latestSeason <= watchedSeason) return null;
+
+  return (
+    <Link href={`/entry/${entry.id}`}>
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 border border-primary/20 text-primary rounded-full text-xs font-medium hover:bg-primary/20 transition-colors cursor-pointer whitespace-nowrap">
+        <ChevronUp className="w-3 h-3" />
+        {entry.title} — S{seasonInfo.latestSeason} available
+      </span>
+    </Link>
+  );
+}
+
+function NewSeasonsAlert() {
+  const [dismissed, setDismissed] = useState(false);
+  const { data: tvEntries } = useListEntries(
+    { type: "tv_show" },
+    { query: { queryKey: getListEntriesQueryKey({ type: "tv_show" }) } }
+  );
+
+  if (dismissed) return null;
+  const eligible = (tvEntries || []).filter((e) => e.tmdbId && e.seasonNumber);
+  if (eligible.length === 0) return null;
+
+  return (
+    <div className="relative bg-primary/5 border border-primary/20 rounded-xl p-3 animate-fade-in-up">
+      <button
+        onClick={() => setDismissed(true)}
+        className="absolute top-2 right-2 text-muted-foreground hover:text-foreground transition-colors"
+        aria-label="Dismiss"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
+      <p className="text-xs font-medium text-primary mb-2 flex items-center gap-1.5">
+        <Tv className="w-3.5 h-3.5" /> Checking for new seasons…
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {eligible.map((e) => (
+          <NewSeasonBadge
+            key={e.id}
+            entry={{ id: e.id, title: e.title, seasonNumber: e.seasonNumber, tmdbId: e.tmdbId! }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function Gallery() {
   const [search, setSearch] = useState("");
@@ -32,6 +99,9 @@ export default function Gallery() {
 
   return (
     <div className="space-y-6">
+      {/* New seasons alert strip */}
+      <NewSeasonsAlert />
+
       {/* Stats bar */}
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-fade-in-up">
@@ -41,7 +111,7 @@ export default function Gallery() {
             { label: "Movies", value: stats.movieCount, icon: Film },
             { label: "Podcasts", value: stats.podcastCount, icon: Mic },
           ].map(({ label, value, icon: Icon }) => (
-            <div key={label} className="bg-card border border-border rounded-xl p-3 flex items-center gap-2 sm:gap-3">
+            <div key={label} className="bg-card border border-border rounded-xl p-3 flex items-center gap-2 sm:gap-3 shadow-sm">
               <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                 <Icon className="w-4 h-4 text-primary" />
               </div>
@@ -55,8 +125,12 @@ export default function Gallery() {
       )}
 
       {/* Status tabs */}
-      <div className="flex gap-1 p-1 bg-card border border-border rounded-xl w-fit">
-        {([["all", "All", Star], ["watched", "Watched", BookmarkCheck], ["wishlist", "Wishlist", Bookmark]] as const).map(([val, label, Icon]) => (
+      <div className="flex gap-1 p-1 bg-card border border-border rounded-xl w-fit shadow-sm">
+        {([
+          ["all", "All", Star],
+          ["watched", "Watched", BookmarkCheck],
+          ["wishlist", "Queue", Bookmark],
+        ] as const).map(([val, label, Icon]) => (
           <button
             key={val}
             onClick={() => setStatusFilter(val)}
@@ -147,7 +221,7 @@ export default function Gallery() {
             <Link key={entry.id} href={`/entry/${entry.id}`}>
               <div
                 data-testid={`card-entry-${entry.id}`}
-                className={`poster-card rounded-xl overflow-hidden bg-card border border-border cursor-pointer animate-fade-in-up stagger-${Math.min(i + 1, 5)}`}
+                className={`poster-card rounded-xl overflow-hidden bg-card border border-border cursor-pointer animate-fade-in-up stagger-${Math.min(i + 1, 5)} shadow-sm`}
               >
                 <div className="aspect-[2/3] relative bg-muted overflow-hidden">
                   {entry.posterUrl ? (
@@ -157,7 +231,7 @@ export default function Gallery() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-card">
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-muted to-secondary">
                       <Film className="w-12 h-12 text-muted-foreground/40" />
                     </div>
                   )}
@@ -165,7 +239,7 @@ export default function Gallery() {
                     <MediaTypeBadge type={entry.type} />
                   </div>
                   {entry.status === "wishlist" && (
-                    <div className="absolute top-2 right-2 bg-amber-500/90 rounded-full p-1">
+                    <div className="absolute top-2 right-2 bg-accent/90 rounded-full p-1">
                       <Bookmark className="w-3 h-3 text-white fill-white" />
                     </div>
                   )}
@@ -177,7 +251,7 @@ export default function Gallery() {
                     <p className="text-xs text-primary/80 font-medium truncate">{entry.streamingService}</p>
                   )}
                   {entry.status === "wishlist" ? (
-                    <p className="text-xs text-amber-500 font-medium">Want to watch</p>
+                    <p className="text-xs text-accent font-medium">Queued</p>
                   ) : (
                     <>
                       {entry.watchedDate && <p className="text-xs text-muted-foreground">{entry.watchedDate}</p>}

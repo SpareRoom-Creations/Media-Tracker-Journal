@@ -290,6 +290,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/MoodMatchResult"
 
+  /ai/polish-thoughts:
+    post:
+      operationId: polishThoughts
+      tags: [ai]
+      summary: Polish and improve thoughts text using AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PolishThoughtsBody"
+      responses:
+        "200":
+          description: Polished thoughts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolishThoughtsResult"
+
 components:
   schemas:
     HealthStatus:
@@ -673,3 +692,27 @@ components:
       required:
         - recommendedTitle
         - reason
+
+    PolishThoughtsBody:
+      type: object
+      properties:
+        thoughts:
+          type: string
+          description: Raw thoughts text to polish
+        title:
+          type: string
+          description: Title of the media for context
+        mediaType:
+          type: string
+          enum: [tv_show, movie, podcast]
+          description: Type of media for context
+      required:
+        - thoughts
+
+    PolishThoughtsResult:
+      type: object
+      properties:
+        polishedText:
+          type: string
+      required:
+        - polishedText

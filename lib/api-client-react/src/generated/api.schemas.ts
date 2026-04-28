@@ -257,6 +257,31 @@ export interface WishlistRecommendResult {
   runnerUpReason?: string | null;
 }
 
+/**
+ * Type of media for context
+ */
+export type PolishThoughtsBodyMediaType =
+  (typeof PolishThoughtsBodyMediaType)[keyof typeof PolishThoughtsBodyMediaType];
+
+export const PolishThoughtsBodyMediaType = {
+  tv_show: "tv_show",
+  movie: "movie",
+  podcast: "podcast",
+} as const;
+
+export interface PolishThoughtsBody {
+  /** Raw thoughts text to polish */
+  thoughts: string;
+  /** Title of the media for context */
+  title?: string;
+  /** Type of media for context */
+  mediaType?: PolishThoughtsBodyMediaType;
+}
+
+export interface PolishThoughtsResult {
+  polishedText: string;
+}
+
 export type ListEntriesParams = {
   /**
    * Search by title

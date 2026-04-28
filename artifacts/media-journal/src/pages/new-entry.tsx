@@ -5,12 +5,13 @@ import {
   useCreateEntry,
   useTmdbSearch,
   useTranscribeAudio,
+  usePolishThoughts,
   getListEntriesQueryKey,
   getGetEntryStatsQueryKey,
   getTmdbSearchQueryKey,
 } from "@workspace/api-client-react";
 import {
-  Mic, MicOff, Search, Check, Film, Loader2, Tv, Globe, ArrowLeft, Bookmark, BookmarkCheck
+  Mic, MicOff, Search, Check, Film, Loader2, Tv, Globe, ArrowLeft, Bookmark, BookmarkCheck, Sparkles
 } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,18 @@ import StarRating from "@/components/star-rating";
 import { useToast } from "@/hooks/use-toast";
 
 const GENRES = ["Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Thriller", "Romance", "Documentary", "Animation", "Crime", "Fantasy", "True Crime", "Technology", "History", "Sports", "News", "Business"];
+
+const TMDB_GENRE_MAP: Record<string, string> = {
+  "Science Fiction": "Sci-Fi",
+  "Mystery": "Thriller",
+  "War": "Action",
+  "Family": "Animation",
+  "Music": "Documentary",
+  "Western": "Action",
+  "Biography": "Documentary",
+  "Talk": "News",
+  "Reality": "News",
+};
 
 const STREAMING_SERVICES = [
   "Netflix", "Disney+", "HBO Max", "Amazon Prime Video", "Apple TV+",
@@ -59,11 +72,13 @@ export default function NewEntry() {
   const [customService, setCustomService] = useState("");
   const [status, setStatus] = useState<"watched" | "wishlist">("watched");
   const [watchedDate, setWatchedDate] = useState("");
+  const [tmdbSeasonCount, setTmdbSeasonCount] = useState(0);
 
   const [tmdbSearch, setTmdbSearch] = useState("");
   const [showTmdb, setShowTmdb] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isPolishing, setIsPolishing] = useState(false);
   const [audioLevel, setAudioLevel] = useState(0);
   const [micDevices, setMicDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedMicId, setSelectedMicId] = useState<string>("");
@@ -84,6 +99,7 @@ export default function NewEntry() {
   );
 
   const transcribeAudio = useTranscribeAudio();
+  const polishThoughts = usePolishThoughts();
   const createEntry = useCreateEntry({
     mutation: {
       onSuccess: () => {
@@ -156,7 +172,6 @@ export default function NewEntry() {
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: mr.mimeType });
-        console.log("[onstop] blob size:", blob.size, "mime:", mr.mimeType);
 
         if (blob.size < 500) {
           toast({
@@ -179,16 +194,12 @@ export default function NewEntry() {
             reader.readAsDataURL(blob);
           });
 
-          console.log("[transcribe] sending base64 len:", base64.length);
           const result = await transcribeAudio.mutateAsync({
             data: { audioBase64: base64, mimeType: mr.mimeType },
           });
 
-          console.log("[transcribe] result:", result);
           const transcribed = (result?.text ?? "").trim();
-          console.log("[transcribe] text:", JSON.stringify(transcribed));
           if (transcribed) setThoughts(transcribed);
-          console.log("[transcribe] setThoughts called with:", JSON.stringify(transcribed));
 
           if (transcribed) {
             toast({ title: "Transcribed!", description: "Voice note added to your thoughts." });
@@ -199,8 +210,7 @@ export default function NewEntry() {
               variant: "destructive",
             });
           }
-        } catch (err) {
-          console.error("[transcribe] error:", err);
+        } catch {
           toast({
             title: "Transcription failed",
             description: "Could not process the audio.",
@@ -218,12 +228,57 @@ export default function NewEntry() {
     }
   };
 
-  const handlePickTmdb = (result: TmdbResult) => {
+  const handlePolish = async () => {
+    if (!thoughts.trim()) {
+      toast({ title: "Add some thoughts first", variant: "destructive" });
+      return;
+    }
+    setIsPolishing(true);
+    try {
+      const result = await polishThoughts.mutateAsync({
+        data: { thoughts, title: title || undefined, mediaType: type },
+      });
+      if (result.polishedText) {
+        setThoughts(result.polishedText);
+        toast({ title: "Polished!", description: "Your thoughts have been refined." });
+      }
+    } catch {
+      toast({ title: "Polish failed", description: "Could not refine your thoughts.", variant: "destructive" });
+    } finally {
+      setIsPolishing(false);
+    }
+  };
+
+  const handlePickTmdb = async (result: TmdbResult) => {
     setTitle(result.title);
     setTmdbId(result.tmdbId);
     setPosterUrl(result.posterUrl || undefined);
     setShowTmdb(false);
     setTmdbSearch("");
+
+    if (result.tmdbId) {
+      try {
+        const tmdbType = type === "tv_show" ? "tv" : "movie";
+        const resp = await fetch(`/api/tmdb/details?tmdbId=${result.tmdbId}&type=${tmdbType}`);
+        if (resp.ok) {
+          const details = await resp.json() as { genres: string[]; numberOfSeasons?: number | null };
+          if (details.genres && details.genres.length > 0) {
+            for (const g of details.genres) {
+              const mapped = TMDB_GENRE_MAP[g] ?? g;
+              if (GENRES.includes(mapped)) {
+                setGenre(mapped);
+                break;
+              }
+            }
+          }
+          if (type === "tv_show" && details.numberOfSeasons) {
+            setTmdbSeasonCount(details.numberOfSeasons);
+          }
+        }
+      } catch {
+        // silently fail — user can still select genre manually
+      }
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -273,7 +328,7 @@ export default function NewEntry() {
                 key={value}
                 type="button"
                 data-testid={`button-type-${value}`}
-                onClick={() => setType(value)}
+                onClick={() => { setType(value); setTmdbSeasonCount(0); setSeasonNumber(""); }}
                 className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium transition-all ${
                   type === value
                     ? "bg-primary text-primary-foreground border-primary"
@@ -297,18 +352,18 @@ export default function NewEntry() {
                   : "bg-card border-border text-muted-foreground hover:text-foreground"
               }`}
             >
-              <BookmarkCheck className="w-4 h-4" /> Already Watched
+              <BookmarkCheck className="w-4 h-4" /> Watched
             </button>
             <button
               type="button"
               onClick={() => setStatus("wishlist")}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-medium transition-all ${
                 status === "wishlist"
-                  ? "bg-amber-500 text-white border-amber-500"
+                  ? "bg-accent text-accent-foreground border-accent"
                   : "bg-card border-border text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Bookmark className="w-4 h-4" /> Add to Wishlist
+              <Bookmark className="w-4 h-4" /> Queue
             </button>
           </div>
 
@@ -402,24 +457,37 @@ export default function NewEntry() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label className="text-foreground">Season</Label>
-                <Input
-                  type="number"
-                  data-testid="input-season"
-                  value={seasonNumber}
-                  onChange={(e) => setSeasonNumber(e.target.value)}
-                  placeholder="1"
-                  min={1}
-                  className="bg-card border-border"
-                />
+                {tmdbSeasonCount > 0 ? (
+                  <Select value={seasonNumber} onValueChange={setSeasonNumber}>
+                    <SelectTrigger data-testid="input-season" className="bg-card border-border">
+                      <SelectValue placeholder="Select season" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: tmdbSeasonCount }, (_, i) => i + 1).map((n) => (
+                        <SelectItem key={n} value={String(n)}>Season {n}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    type="number"
+                    data-testid="input-season"
+                    value={seasonNumber}
+                    onChange={(e) => setSeasonNumber(e.target.value)}
+                    placeholder="1"
+                    min={1}
+                    className="bg-card border-border"
+                  />
+                )}
               </div>
               <div className="space-y-2">
-                <Label className="text-foreground">Episode</Label>
+                <Label className="text-foreground">Episode <span className="text-muted-foreground font-normal">(optional)</span></Label>
                 <Input
                   type="number"
                   data-testid="input-episode"
                   value={episodeNumber}
                   onChange={(e) => setEpisodeNumber(e.target.value)}
-                  placeholder="1"
+                  placeholder="e.g. 5"
                   min={1}
                   className="bg-card border-border"
                 />
@@ -460,9 +528,9 @@ export default function NewEntry() {
             </div>
           )}
 
-          {/* Streaming service */}
+          {/* Platform */}
           <div className="space-y-2">
-            <Label className="text-foreground">Streaming Service</Label>
+            <Label className="text-foreground">Platform</Label>
             <Select value={serviceChoice} onValueChange={setServiceChoice}>
               <SelectTrigger className="bg-card border-border">
                 <SelectValue placeholder="Where did you watch / listen?" />
@@ -485,34 +553,52 @@ export default function NewEntry() {
             )}
           </div>
 
-          {/* Thoughts + voice */}
+          {/* Thoughts + voice + polish */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <Label htmlFor="thoughts" className="text-foreground">Thoughts</Label>
-              <button
-                type="button"
-                data-testid="button-record"
-                onClick={handleRecord}
-                disabled={isTranscribing}
-                className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all ${
-                  isRecording
-                    ? "bg-destructive/10 border-destructive text-destructive"
-                    : isTranscribing
-                    ? "bg-card border-border text-muted-foreground cursor-wait"
-                    : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
-                }`}
-              >
-                {isRecording ? (
-                  <><MicOff className="w-3.5 h-3.5" /> Stop Recording</>
-                ) : isTranscribing ? (
-                  <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Transcribing...</>
-                ) : (
-                  <><Mic className="w-3.5 h-3.5" /> Record Voice Note</>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePolish}
+                  disabled={isPolishing || isTranscribing}
+                  className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all ${
+                    isPolishing
+                      ? "bg-card border-border text-muted-foreground cursor-wait"
+                      : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-accent/50"
+                  }`}
+                >
+                  {isPolishing ? (
+                    <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Polishing...</>
+                  ) : (
+                    <><Sparkles className="w-3.5 h-3.5" /> Polish with AI</>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-testid="button-record"
+                  onClick={handleRecord}
+                  disabled={isTranscribing}
+                  className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all ${
+                    isRecording
+                      ? "bg-destructive/10 border-destructive text-destructive"
+                      : isTranscribing
+                      ? "bg-card border-border text-muted-foreground cursor-wait"
+                      : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  {isRecording ? (
+                    <><MicOff className="w-3.5 h-3.5" /> Stop Recording</>
+                  ) : isTranscribing ? (
+                    <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Transcribing...</>
+                  ) : (
+                    <><Mic className="w-3.5 h-3.5" /> Voice Note</>
+                  )}
+                </button>
+              </div>
             </div>
 
-            {/* Mic selector + level meter — shown when recording or devices loaded */}
+            {/* Mic selector + level meter */}
             {(micDevices.length > 0 || isRecording) && (
               <div className="flex items-center gap-2">
                 {micDevices.length > 1 && (
@@ -560,8 +646,15 @@ export default function NewEntry() {
             <div className="flex items-center gap-3 p-3 bg-card border border-border rounded-xl">
               <img src={posterUrl} alt={title} className="w-16 rounded-lg object-cover aspect-[2/3]" />
               <div>
+                <p className="text-xs text-muted-foreground mb-0.5">TMDB poster</p>
                 <p className="font-medium text-foreground text-sm">{title}</p>
-                <p className="text-xs text-muted-foreground">TMDB poster selected</p>
+                <button
+                  type="button"
+                  onClick={() => { setPosterUrl(undefined); setTmdbId(undefined); setTmdbSeasonCount(0); }}
+                  className="text-xs text-muted-foreground hover:text-destructive transition-colors mt-1"
+                >
+                  Remove
+                </button>
               </div>
             </div>
           )}
@@ -570,13 +663,9 @@ export default function NewEntry() {
             type="submit"
             data-testid="button-submit"
             disabled={createEntry.isPending}
-            className="w-full bg-primary text-primary-foreground hover:opacity-90"
+            className="w-full bg-primary text-primary-foreground"
           >
-            {createEntry.isPending ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...</>
-            ) : (
-              "Save to Journal"
-            )}
+            {createEntry.isPending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving...</> : "Save to Journal"}
           </Button>
         </form>
       </div>

@@ -84,8 +84,8 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
   const [seasonNumber, setSeasonNumber] = useState(entry.seasonNumber?.toString() || "");
   const [episodeNumber, setEpisodeNumber] = useState(entry.episodeNumber?.toString() || "");
   const [timestamp, setTimestamp] = useState(entry.timestamp || "");
-  const [tmdbId, setTmdbId] = useState<number | undefined>(entry.tmdbId ?? undefined);
-  const [posterUrl, setPosterUrl] = useState<string | undefined>(entry.posterUrl ?? undefined);
+  const [tmdbId, setTmdbId] = useState<number | null>(entry.tmdbId ?? null);
+  const [posterUrl, setPosterUrl] = useState<string | null>(entry.posterUrl ?? null);
   const isPreset = STREAMING_SERVICES.includes(entry.streamingService ?? "");
   const [serviceChoice, setServiceChoice] = useState(
     entry.streamingService ? (isPreset ? entry.streamingService : "Other") : ""
@@ -128,7 +128,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
   const handlePickTmdb = async (result: TmdbResult) => {
     setTitle(result.title);
     setTmdbId(result.tmdbId);
-    setPosterUrl(result.posterUrl || undefined);
+    setPosterUrl(result.posterUrl ?? null);
     setShowTmdb(false);
     setTmdbSearch("");
 
@@ -190,7 +190,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
         episodeNumber: episodeNumber ? Number(episodeNumber) : undefined,
         timestamp: timestamp || undefined,
         tmdbId: tmdbId ?? undefined,
-        posterUrl: posterUrl ?? undefined,
+        posterUrl: posterUrl,
         streamingService: (serviceChoice === "Other" ? customService : serviceChoice) || undefined,
         status,
         watchedDate: status === "watched" && watchedDate ? watchedDate : undefined,
@@ -289,7 +289,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
                 </div>
                 <button
                   type="button"
-                  onClick={() => { setPosterUrl(undefined); setTmdbId(undefined); setTmdbSeasonCount(0); }}
+                  onClick={() => { setPosterUrl(null); setTmdbId(null); setTmdbSeasonCount(0); }}
                   className="text-xs text-muted-foreground hover:text-destructive transition-colors px-2"
                 >
                   Remove

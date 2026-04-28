@@ -256,9 +256,12 @@ export default function NewEntry() {
     setShowTmdb(false);
     setTmdbSearch("");
 
+    if (result.type === "tv" && type !== "tv_show") setType("tv_show");
+    if (result.type === "movie" && type !== "movie") setType("movie");
+
     if (result.tmdbId) {
       try {
-        const tmdbType = type === "tv_show" ? "tv" : "movie";
+        const tmdbType = result.type === "tv" ? "tv" : "movie";
         const resp = await fetch(`/api/tmdb/details?tmdbId=${result.tmdbId}&type=${tmdbType}`);
         if (resp.ok) {
           const details = await resp.json() as { genres: string[]; numberOfSeasons?: number | null };
@@ -426,9 +429,14 @@ export default function NewEntry() {
                             <Film className="w-5 h-5 text-muted-foreground/40" />
                           </div>
                         )}
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="font-medium text-foreground text-sm truncate">{r.title}</p>
-                          <p className="text-xs text-muted-foreground">{r.releaseYear}</p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${r.type === "tv" ? "bg-accent/15 text-accent" : "bg-primary/15 text-primary"}`}>
+                              {r.type === "tv" ? "TV" : "Movie"}
+                            </span>
+                            {r.releaseYear && <span className="text-xs text-muted-foreground">{r.releaseYear}</span>}
+                          </div>
                         </div>
                         <Check className="w-4 h-4 text-primary ml-auto flex-shrink-0" />
                       </button>

@@ -18,19 +18,33 @@ router.get("/tmdb/search", async (req, res) => {
       res.status(400).json({ error: "Invalid params" });
       return;
     }
-    const { query, type } = parsed.data;
-    const mediaType = type === "tv" ? "tv" : "movie";
-    const url = `${TMDB_BASE}/search/${mediaType}?api_key=${getKey()}&query=${encodeURIComponent(query)}&page=1`;
+    const { query } = parsed.data;
+    const url = `${TMDB_BASE}/search/multi?api_key=${getKey()}&query=${encodeURIComponent(query)}&page=1`;
     const resp = await fetch(url);
-    const data = (await resp.json()) as { results?: Array<{ id: number; title?: string; name?: string; overview: string; poster_path?: string; release_date?: string; first_air_date?: string }> };
-    const results = (data.results || []).slice(0, 8).map((r) => ({
-      tmdbId: r.id,
-      title: r.title || r.name || "",
-      overview: r.overview || "",
-      posterUrl: r.poster_path ? `${TMDB_IMAGE_BASE}${r.poster_path}` : null,
-      releaseYear: (r.release_date || r.first_air_date || "").slice(0, 4) || null,
-      type: mediaType,
-    }));
+    const data = (await resp.json()) as {
+      results?: Array<{
+        id: number;
+        media_type: string;
+        title?: string;
+        name?: string;
+        overview: string;
+        poster_path?: string;
+        release_date?: string;
+        first_air_date?: string;
+        popularity?: number;
+      }>;
+    };
+    const results = (data.results || [])
+      .filter((r) => r.media_type === "tv" || r.media_type === "movie")
+      .slice(0, 10)
+      .map((r) => ({
+        tmdbId: r.id,
+        title: r.title || r.name || "",
+        overview: r.overview || "",
+        posterUrl: r.poster_path ? `${TMDB_IMAGE_BASE}${r.poster_path}` : null,
+        releaseYear: (r.release_date || r.first_air_date || "").slice(0, 4) || null,
+        type: r.media_type,
+      }));
     res.json(results);
   } catch (err) {
     req.log.error({ err }, "TMDB search error");

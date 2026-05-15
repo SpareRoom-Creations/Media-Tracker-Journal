@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Link } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useListEntries,
   useGetEntryStats,
   useGetLatestSeason,
+  useUpdateEntry,
   getListEntriesQueryKey,
   getGetLatestSeasonQueryKey,
+  getGetEntryStatsQueryKey,
 } from "@workspace/api-client-react";
 import { Search, Plus, Film, Tv, Mic, Star, BookmarkCheck, Bookmark, ChevronUp, X, Play, Clock } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -77,6 +80,90 @@ function NewSeasonsAlert() {
   );
 }
 
+function CaughtUpBadge({ entry, onMarkedWatched }: {
+  entry: { id: number; title: string; seasonNumber?: number | null; tmdbId: number };
+  onMarkedWatched: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const { data: seasonInfo } = useGetLatestSeason(
+    { tmdbId: entry.tmdbId },
+    {
+      query: {
+        enabled: true,
+        queryKey: getGetLatestSeasonQueryKey({ tmdbId: entry.tmdbId }),
+        staleTime: 1000 * 60 * 30,
+      },
+    }
+  );
+  const updateEntry = useUpdateEntry({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListEntriesQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetEntryStatsQueryKey() });
+        onMarkedWatched();
+      },
+    },
+  });
+
+  if (!seasonInfo) return null;
+  const watchingSeason = entry.seasonNumber || 1;
+  if (seasonInfo.latestSeason > watchingSeason) return null;
+
+  return (
+    <div className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-primary/8 border border-primary/20 rounded-xl text-xs font-medium whitespace-nowrap">
+      <BookmarkCheck className="w-3 h-3 text-primary flex-shrink-0" />
+      <span className="text-foreground">{entry.title} — all caught up!</span>
+      <button
+        onClick={() => updateEntry.mutate({ id: entry.id, data: { status: "watched" } })}
+        disabled={updateEntry.isPending}
+        className="ml-1 px-2 py-0.5 bg-primary text-primary-foreground rounded-full text-[10px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+      >
+        {updateEntry.isPending ? "Saving…" : "Mark Watched"}
+      </button>
+    </div>
+  );
+}
+
+function CaughtUpAlert() {
+  const [dismissed, setDismissed] = useState(false);
+  const [markedIds, setMarkedIds] = useState<number[]>([]);
+  const { data: watchingEntries } = useListEntries(
+    { status: "watching", type: "tv_show" },
+    { query: { queryKey: getListEntriesQueryKey({ status: "watching", type: "tv_show" }) } }
+  );
+
+  if (dismissed) return null;
+
+  const eligible = (watchingEntries || []).filter(
+    (e) => e.tmdbId && !markedIds.includes(e.id)
+  );
+  if (eligible.length === 0) return null;
+
+  return (
+    <div className="relative bg-primary/5 border border-primary/20 rounded-xl p-3 animate-fade-in-up">
+      <button
+        onClick={() => setDismissed(true)}
+        className="absolute top-2 right-2 text-muted-foreground hover:text-foreground transition-colors"
+        aria-label="Dismiss"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
+      <p className="text-xs font-medium text-primary mb-2 flex items-center gap-1.5">
+        <BookmarkCheck className="w-3.5 h-3.5" /> Finished watching?
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {eligible.map((e) => (
+          <CaughtUpBadge
+            key={e.id}
+            entry={{ id: e.id, title: e.title, seasonNumber: e.seasonNumber, tmdbId: e.tmdbId! }}
+            onMarkedWatched={() => setMarkedIds((prev) => [...prev, e.id])}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function StaleWatchingAlert() {
   const [dismissed, setDismissed] = useState(false);
   const { data: watchingEntries } = useListEntries(
@@ -140,6 +227,8 @@ export default function Gallery() {
     <div className="space-y-6">
       {/* New seasons alert strip */}
       <NewSeasonsAlert />
+      {/* Caught-up prompt */}
+      <CaughtUpAlert />
       {/* Stale watching alert */}
       <StaleWatchingAlert />
 

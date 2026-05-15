@@ -36,7 +36,7 @@ export interface MediaEntry {
   episodeNumber?: number | null;
   timestamp?: string | null;
   /**
-   * @minimum 1
+   * @minimum 0
    * @maximum 5
    */
   rating: number;
@@ -76,7 +76,7 @@ export interface CreateEntryBody {
   episodeNumber?: number | null;
   timestamp?: string | null;
   /**
-   * @minimum 1
+   * @minimum 0
    * @maximum 5
    */
   rating: number;
@@ -114,7 +114,7 @@ export interface UpdateEntryBody {
   episodeNumber?: number | null;
   timestamp?: string | null;
   /**
-   * @minimum 1
+   * @minimum 0
    * @maximum 5
    */
   rating?: number;

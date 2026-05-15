@@ -32,6 +32,7 @@ export const ListEntriesQueryParams = zod.object({
     .describe("Filter by status"),
 });
 
+export const listEntriesResponseRatingMin = 0;
 export const listEntriesResponseRatingMax = 5;
 
 export const ListEntriesResponseItem = zod.object({
@@ -42,7 +43,10 @@ export const ListEntriesResponseItem = zod.object({
   seasonNumber: zod.number().nullish(),
   episodeNumber: zod.number().nullish(),
   timestamp: zod.string().nullish(),
-  rating: zod.number().min(1).max(listEntriesResponseRatingMax),
+  rating: zod
+    .number()
+    .min(listEntriesResponseRatingMin)
+    .max(listEntriesResponseRatingMax),
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
@@ -57,6 +61,7 @@ export const ListEntriesResponse = zod.array(ListEntriesResponseItem);
 /**
  * @summary Create a new media entry
  */
+export const createEntryBodyRatingMin = 0;
 export const createEntryBodyRatingMax = 5;
 
 export const CreateEntryBody = zod.object({
@@ -66,7 +71,10 @@ export const CreateEntryBody = zod.object({
   seasonNumber: zod.number().nullish(),
   episodeNumber: zod.number().nullish(),
   timestamp: zod.string().nullish(),
-  rating: zod.number().min(1).max(createEntryBodyRatingMax),
+  rating: zod
+    .number()
+    .min(createEntryBodyRatingMin)
+    .max(createEntryBodyRatingMax),
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
@@ -78,6 +86,7 @@ export const CreateEntryBody = zod.object({
 /**
  * @summary Get entry statistics
  */
+export const getEntryStatsResponseRecentEntriesItemRatingMin = 0;
 export const getEntryStatsResponseRecentEntriesItemRatingMax = 5;
 
 export const GetEntryStatsResponse = zod.object({
@@ -103,7 +112,7 @@ export const GetEntryStatsResponse = zod.object({
       timestamp: zod.string().nullish(),
       rating: zod
         .number()
-        .min(1)
+        .min(getEntryStatsResponseRecentEntriesItemRatingMin)
         .max(getEntryStatsResponseRecentEntriesItemRatingMax),
       thoughts: zod.string().nullish(),
       tmdbId: zod.number().nullish(),
@@ -124,6 +133,7 @@ export const GetEntryParams = zod.object({
   id: zod.coerce.number(),
 });
 
+export const getEntryResponseRatingMin = 0;
 export const getEntryResponseRatingMax = 5;
 
 export const GetEntryResponse = zod.object({
@@ -134,7 +144,10 @@ export const GetEntryResponse = zod.object({
   seasonNumber: zod.number().nullish(),
   episodeNumber: zod.number().nullish(),
   timestamp: zod.string().nullish(),
-  rating: zod.number().min(1).max(getEntryResponseRatingMax),
+  rating: zod
+    .number()
+    .min(getEntryResponseRatingMin)
+    .max(getEntryResponseRatingMax),
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
@@ -152,6 +165,7 @@ export const UpdateEntryParams = zod.object({
   id: zod.coerce.number(),
 });
 
+export const updateEntryBodyRatingMin = 0;
 export const updateEntryBodyRatingMax = 5;
 
 export const UpdateEntryBody = zod.object({
@@ -161,7 +175,11 @@ export const UpdateEntryBody = zod.object({
   seasonNumber: zod.number().nullish(),
   episodeNumber: zod.number().nullish(),
   timestamp: zod.string().nullish(),
-  rating: zod.number().min(1).max(updateEntryBodyRatingMax).optional(),
+  rating: zod
+    .number()
+    .min(updateEntryBodyRatingMin)
+    .max(updateEntryBodyRatingMax)
+    .optional(),
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
@@ -170,6 +188,7 @@ export const UpdateEntryBody = zod.object({
   watchedDate: zod.string().nullish(),
 });
 
+export const updateEntryResponseRatingMin = 0;
 export const updateEntryResponseRatingMax = 5;
 
 export const UpdateEntryResponse = zod.object({
@@ -180,7 +199,10 @@ export const UpdateEntryResponse = zod.object({
   seasonNumber: zod.number().nullish(),
   episodeNumber: zod.number().nullish(),
   timestamp: zod.string().nullish(),
-  rating: zod.number().min(1).max(updateEntryResponseRatingMax),
+  rating: zod
+    .number()
+    .min(updateEntryResponseRatingMin)
+    .max(updateEntryResponseRatingMax),
   thoughts: zod.string().nullish(),
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),

@@ -342,7 +342,7 @@ components:
           nullable: true
         rating:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 5
         thoughts:
           type: string
@@ -399,7 +399,7 @@ components:
           nullable: true
         rating:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 5
         thoughts:
           type: string
@@ -446,7 +446,7 @@ components:
           nullable: true
         rating:
           type: integer
-          minimum: 1
+          minimum: 0
           maximum: 5
         thoughts:
           type: string

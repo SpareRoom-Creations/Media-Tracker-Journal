@@ -7,7 +7,7 @@ import {
   getListEntriesQueryKey,
   getGetLatestSeasonQueryKey,
 } from "@workspace/api-client-react";
-import { Search, Plus, Film, Tv, Mic, Star, BookmarkCheck, Bookmark, ChevronUp, X } from "lucide-react";
+import { Search, Plus, Film, Tv, Mic, Star, BookmarkCheck, Bookmark, ChevronUp, X, Play, Clock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,19 +77,58 @@ function NewSeasonsAlert() {
   );
 }
 
+function StaleWatchingAlert() {
+  const [dismissed, setDismissed] = useState(false);
+  const { data: watchingEntries } = useListEntries(
+    { status: "watching" },
+    { query: { queryKey: getListEntriesQueryKey({ status: "watching" }) } }
+  );
+
+  if (dismissed) return null;
+
+  const twoWeeksAgo = Date.now() - 14 * 24 * 60 * 60 * 1000;
+  const stale = (watchingEntries || []).filter((e) => new Date(e.updatedAt).getTime() < twoWeeksAgo);
+  if (stale.length === 0) return null;
+
+  return (
+    <div className="relative bg-accent/8 border border-accent/25 rounded-xl p-3 animate-fade-in-up">
+      <button
+        onClick={() => setDismissed(true)}
+        className="absolute top-2 right-2 text-muted-foreground hover:text-foreground transition-colors"
+        aria-label="Dismiss"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
+      <p className="text-xs font-medium text-accent mb-2 flex items-center gap-1.5">
+        <Clock className="w-3.5 h-3.5" /> Still watching? Time for an update
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {stale.map((e) => (
+          <Link key={e.id} href={`/entry/${e.id}`}>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-accent/12 border border-accent/25 text-accent rounded-full text-xs font-medium hover:bg-accent/20 transition-colors cursor-pointer whitespace-nowrap">
+              <Play className="w-3 h-3" />
+              {e.title} — update progress?
+            </span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Gallery() {
   const [search, setSearch] = useState("");
   const [genre, setGenre] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [ratingFilter, setRatingFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "watched" | "wishlist">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "watched" | "wishlist" | "watching">("all");
 
   const params = {
     search: search || undefined,
     genre: genre !== "all" ? genre : undefined,
     type: typeFilter !== "all" ? (typeFilter as "tv_show" | "movie" | "podcast") : undefined,
     rating: ratingFilter !== "all" ? Number(ratingFilter) : undefined,
-    status: statusFilter !== "all" ? (statusFilter as "watched" | "wishlist") : undefined,
+    status: statusFilter !== "all" ? (statusFilter as "watched" | "wishlist" | "watching") : undefined,
   };
 
   const { data: entries, isLoading } = useListEntries(params, {
@@ -101,6 +140,8 @@ export default function Gallery() {
     <div className="space-y-6">
       {/* New seasons alert strip */}
       <NewSeasonsAlert />
+      {/* Stale watching alert */}
+      <StaleWatchingAlert />
 
       {/* Stats bar */}
       {stats && (
@@ -125,18 +166,21 @@ export default function Gallery() {
       )}
 
       {/* Status tabs */}
-      <div className="flex gap-1 p-1 bg-card border border-border rounded-xl w-fit shadow-sm">
+      <div className="flex gap-1 p-1 bg-card border border-border rounded-xl w-fit shadow-sm flex-wrap">
         {([
-          ["all", "All", Star],
-          ["watched", "Watched", BookmarkCheck],
-          ["wishlist", "Queue", Bookmark],
-        ] as const).map(([val, label, Icon]) => (
+          ["all", "All", Star, ""],
+          ["watched", "Watched", BookmarkCheck, ""],
+          ["watching", "Watching", Play, "text-accent"],
+          ["wishlist", "Queue", Bookmark, ""],
+        ] as const).map(([val, label, Icon, _]) => (
           <button
             key={val}
             onClick={() => setStatusFilter(val)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
               statusFilter === val
-                ? "bg-primary text-primary-foreground shadow-sm"
+                ? val === "watching"
+                  ? "bg-accent text-accent-foreground shadow-sm"
+                  : "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -243,6 +287,11 @@ export default function Gallery() {
                       <Bookmark className="w-3 h-3 text-white fill-white" />
                     </div>
                   )}
+                  {entry.status === "watching" && (
+                    <div className="absolute top-2 right-2 bg-accent/90 rounded-full p-1">
+                      <Play className="w-3 h-3 text-white fill-white" />
+                    </div>
+                  )}
                 </div>
                 <div className="p-3 space-y-1">
                   <p className="font-semibold text-foreground text-sm leading-tight truncate">{entry.title}</p>
@@ -252,6 +301,8 @@ export default function Gallery() {
                   )}
                   {entry.status === "wishlist" ? (
                     <p className="text-xs text-accent font-medium">Queued</p>
+                  ) : entry.status === "watching" ? (
+                    <p className="text-xs text-accent font-medium flex items-center gap-1"><Play className="w-3 h-3" /> Watching</p>
                   ) : (
                     <>
                       {entry.watchedDate && <p className="text-xs text-muted-foreground">{entry.watchedDate}</p>}

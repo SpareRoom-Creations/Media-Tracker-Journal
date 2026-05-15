@@ -63,7 +63,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [watched, wishlist]
+            enum: [watched, wishlist, watching]
           description: Filter by status
       responses:
         "200":
@@ -358,7 +358,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [watched, wishlist]
+          enum: [watched, wishlist, watching]
         watchedDate:
           type: string
           nullable: true
@@ -415,7 +415,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [watched, wishlist]
+          enum: [watched, wishlist, watching]
         watchedDate:
           type: string
           nullable: true
@@ -462,7 +462,7 @@ components:
           nullable: true
         status:
           type: string
-          enum: [watched, wishlist]
+          enum: [watched, wishlist, watching]
         watchedDate:
           type: string
           nullable: true

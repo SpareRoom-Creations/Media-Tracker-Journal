@@ -27,7 +27,7 @@ export const ListEntriesQueryParams = zod.object({
     .describe("Filter by media type"),
   rating: zod.coerce.number().optional().describe("Filter by minimum rating"),
   status: zod
-    .enum(["watched", "wishlist"])
+    .enum(["watched", "wishlist", "watching"])
     .optional()
     .describe("Filter by status"),
 });
@@ -47,7 +47,7 @@ export const ListEntriesResponseItem = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
-  status: zod.enum(["watched", "wishlist"]),
+  status: zod.enum(["watched", "wishlist", "watching"]),
   watchedDate: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -71,7 +71,7 @@ export const CreateEntryBody = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
-  status: zod.enum(["watched", "wishlist"]).optional(),
+  status: zod.enum(["watched", "wishlist", "watching"]).optional(),
   watchedDate: zod.string().nullish(),
 });
 
@@ -109,7 +109,7 @@ export const GetEntryStatsResponse = zod.object({
       tmdbId: zod.number().nullish(),
       posterUrl: zod.string().nullish(),
       streamingService: zod.string().nullish(),
-      status: zod.enum(["watched", "wishlist"]),
+      status: zod.enum(["watched", "wishlist", "watching"]),
       watchedDate: zod.string().nullish(),
       createdAt: zod.coerce.date(),
       updatedAt: zod.coerce.date(),
@@ -139,7 +139,7 @@ export const GetEntryResponse = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
-  status: zod.enum(["watched", "wishlist"]),
+  status: zod.enum(["watched", "wishlist", "watching"]),
   watchedDate: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
@@ -166,7 +166,7 @@ export const UpdateEntryBody = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
-  status: zod.enum(["watched", "wishlist"]).optional(),
+  status: zod.enum(["watched", "wishlist", "watching"]).optional(),
   watchedDate: zod.string().nullish(),
 });
 
@@ -185,7 +185,7 @@ export const UpdateEntryResponse = zod.object({
   tmdbId: zod.number().nullish(),
   posterUrl: zod.string().nullish(),
   streamingService: zod.string().nullish(),
-  status: zod.enum(["watched", "wishlist"]),
+  status: zod.enum(["watched", "wishlist", "watching"]),
   watchedDate: zod.string().nullish(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),

@@ -11,7 +11,7 @@ import {
   getTmdbSearchQueryKey,
 } from "@workspace/api-client-react";
 import {
-  Mic, MicOff, Search, Check, Film, Loader2, Tv, Globe, ArrowLeft, Bookmark, BookmarkCheck, Sparkles
+  Mic, MicOff, Search, Check, Film, Loader2, Tv, Globe, ArrowLeft, Bookmark, BookmarkCheck, Sparkles, Play
 } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export default function NewEntry() {
   const [posterUrl, setPosterUrl] = useState<string | undefined>(undefined);
   const [serviceChoice, setServiceChoice] = useState("");
   const [customService, setCustomService] = useState("");
-  const [status, setStatus] = useState<"watched" | "wishlist">("watched");
+  const [status, setStatus] = useState<"watched" | "wishlist" | "watching">("watched");
   const [watchedDate, setWatchedDate] = useState("");
   const [tmdbSeasonCount, setTmdbSeasonCount] = useState(0);
 
@@ -295,7 +295,7 @@ export default function NewEntry() {
         type,
         title,
         genre,
-        rating: status === "wishlist" ? 0 : rating,
+        rating: status === "watched" ? rating : 0,
         thoughts: thoughts || undefined,
         seasonNumber: seasonNumber ? Number(seasonNumber) : undefined,
         episodeNumber: episodeNumber ? Number(episodeNumber) : undefined,
@@ -356,6 +356,17 @@ export default function NewEntry() {
               }`}
             >
               <BookmarkCheck className="w-4 h-4" /> Watched
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatus("watching")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-medium transition-all ${
+                status === "watching"
+                  ? "bg-accent text-accent-foreground border-accent"
+                  : "bg-card border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Play className="w-4 h-4" /> Watching
             </button>
             <button
               type="button"

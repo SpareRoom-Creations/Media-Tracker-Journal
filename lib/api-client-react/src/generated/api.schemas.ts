@@ -24,6 +24,7 @@ export type MediaEntryStatus =
 export const MediaEntryStatus = {
   watched: "watched",
   wishlist: "wishlist",
+  watching: "watching",
 } as const;
 
 export interface MediaEntry {
@@ -64,6 +65,7 @@ export type CreateEntryBodyStatus =
 export const CreateEntryBodyStatus = {
   watched: "watched",
   wishlist: "wishlist",
+  watching: "watching",
 } as const;
 
 export interface CreateEntryBody {
@@ -101,6 +103,7 @@ export type UpdateEntryBodyStatus =
 export const UpdateEntryBodyStatus = {
   watched: "watched",
   wishlist: "wishlist",
+  watching: "watching",
 } as const;
 
 export interface UpdateEntryBody {
@@ -320,6 +323,7 @@ export type ListEntriesStatus =
 export const ListEntriesStatus = {
   watched: "watched",
   wishlist: "wishlist",
+  watching: "watching",
 } as const;
 
 export type TmdbSearchParams = {

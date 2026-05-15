@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import StarRating from "@/components/star-rating";
-import { Loader2, Globe, Search, Film, Check, Bookmark, BookmarkCheck, Sparkles } from "lucide-react";
+import { Loader2, Globe, Search, Film, Check, Bookmark, BookmarkCheck, Sparkles, Play } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const GENRES = ["Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Thriller", "Romance", "Documentary", "Animation", "Crime", "Fantasy", "True Crime", "Technology", "History", "Sports", "News", "Business"];
@@ -54,7 +54,7 @@ interface Entry {
   tmdbId?: number | null;
   posterUrl?: string | null;
   streamingService?: string | null;
-  status: "watched" | "wishlist";
+  status: "watched" | "wishlist" | "watching";
   watchedDate?: string | null;
 }
 
@@ -93,7 +93,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
   const [customService, setCustomService] = useState(
     entry.streamingService && !isPreset ? entry.streamingService : ""
   );
-  const [status, setStatus] = useState<"watched" | "wishlist">(entry.status || "watched");
+  const [status, setStatus] = useState<"watched" | "wishlist" | "watching">(entry.status as "watched" | "wishlist" | "watching" || "watched");
   const [watchedDate, setWatchedDate] = useState(entry.watchedDate || "");
   const [tmdbSeasonCount, setTmdbSeasonCount] = useState(0);
   const [isPolishing, setIsPolishing] = useState(false);
@@ -184,7 +184,7 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
       data: {
         title,
         genre,
-        rating,
+        rating: status === "watched" ? rating : 0,
         thoughts: thoughts || undefined,
         seasonNumber: seasonNumber ? Number(seasonNumber) : undefined,
         episodeNumber: episodeNumber ? Number(episodeNumber) : undefined,
@@ -380,6 +380,17 @@ export default function EditEntryDialog({ entry, open, onClose }: EditEntryDialo
               }`}
             >
               <BookmarkCheck className="w-4 h-4" /> Watched
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatus("watching")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl border text-sm font-medium transition-all ${
+                status === "watching"
+                  ? "bg-accent text-accent-foreground border-accent"
+                  : "bg-background border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Play className="w-4 h-4" /> Watching
             </button>
             <button
               type="button"

@@ -1,0 +1,6 @@
+name = "tmdb-connector"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+# Secrets (set with `npx wrangler secret put <NAME>`, never stored here):
+#   TMDB_API_KEY     your TMDB API key or API Read Access Token
+#   CONNECTOR_TOKEN  random string that forms part of the connector address
